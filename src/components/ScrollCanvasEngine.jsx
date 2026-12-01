@@ -354,7 +354,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.fillStyle = sunGrad;
         ctx.fillRect(0, 0, width, height);
 
-        // Crisp glowing sun disc above the horizon
+        // Crisp glowing sun disc + subtle horizontal anamorphic sun flare
         const sunR = Math.min(width, height) * 0.045;
         const discGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, sunR * 2.1);
         discGrad.addColorStop(0, `rgba(255, 252, 232, ${0.95 * s3Alpha})`);
@@ -365,6 +365,14 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.arc(sunX, sunY, sunR * 2.1, 0, Math.PI * 2);
         ctx.fillStyle = discGrad;
         ctx.fill();
+
+        const flareW = width * 0.28;
+        const flareGrad = ctx.createLinearGradient(sunX - flareW, sunY, sunX + flareW, sunY);
+        flareGrad.addColorStop(0, 'rgba(255, 210, 130, 0)');
+        flareGrad.addColorStop(0.5, `rgba(255, 238, 185, ${0.34 * s3Alpha})`);
+        flareGrad.addColorStop(1, 'rgba(255, 210, 130, 0)');
+        ctx.fillStyle = flareGrad;
+        ctx.fillRect(sunX - flareW, sunY - 1.5, flareW * 2, 3);
 
         // Atmospheric horizon mist band + crisp horizon line
         const horizonGrad = ctx.createLinearGradient(0, topY - 48, 0, topY + 28);
@@ -397,7 +405,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.fillRect(0, topY, width, height - topY);
 
         const rows = 15;
-        const cols = 54;
+        const cols = 64;
         const fly = (p - 0.30) * 14 + t * 0.7;
 
         for (let r = 0; r < rows; r++) {
@@ -432,12 +440,16 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           ctx.fill();
           ctx.restore();
 
-          // Glowing cyan/gold wave rim
+          // Soft luminous outer rim glow + crisp cyan/gold wave rim
           ctx.beginPath();
           for (let c = 0; c < rowPts.length; c++) {
             if (c === 0) ctx.moveTo(rowPts[c].px, rowPts[c].py);
             else ctx.lineTo(rowPts[c].px, rowPts[c].py);
           }
+          ctx.strokeStyle = `rgba(0, 195, 255, ${(0.12 + depth * 0.14) * s3Alpha})`;
+          ctx.lineWidth = 3.5 + depth * 3.8;
+          ctx.stroke();
+
           const lineGrad = ctx.createLinearGradient(0, yBase - 20, width, yBase + 20);
           lineGrad.addColorStop(0, `rgba(0, 115, 255, ${(0.25 + depth * 0.48) * s3Alpha})`);
           lineGrad.addColorStop(0.52, `rgba(0, 220, 255, ${(0.48 + depth * 0.45) * s3Alpha})`);
@@ -496,6 +508,22 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           ctx.fillStyle = `rgba(255, 242, 205, ${alpha * 0.92})`;
           ctx.fill();
         });
+
+        // Subtle drifting bioluminescent sea-spray motes above the swells
+        for (let m = 0; m < 18; m++) {
+          const seed = m * 1.6180339;
+          const mx = (((seed * 0.37 + t * 0.015) % 1) * width + width) % width;
+          const rise = ((t * 0.08 + seed * 0.23) % 1);
+          const my = topY + (1 - rise) * (height - topY) * 0.72 - 18;
+          const mAlpha = Math.sin(rise * Math.PI) * 0.42 * s3Alpha;
+          const nearSun = Math.abs(mx - sunX) < width * 0.18;
+          ctx.beginPath();
+          ctx.arc(mx, my, 1.1 + (m % 3) * 0.55, 0, Math.PI * 2);
+          ctx.fillStyle = nearSun
+            ? `rgba(255, 236, 175, ${mAlpha})`
+            : `rgba(130, 242, 255, ${mAlpha})`;
+          ctx.fill();
+        }
         ctx.restore();
       }
 
