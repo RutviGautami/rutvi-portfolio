@@ -44,16 +44,30 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       phase: Math.random() * Math.PI * 2,
     }));
 
-    // 3D Stone arch fragments for Scene 1->2 break-apart
-    const fragments = Array.from({ length: 26 }, (_, i) => {
-      const ang = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
+    // 3D Textured Stone Gate Chunks mapped to the actual Inverted-U stone walls (left pillar, top arch, right pillar)
+    const wallChunks = Array.from({ length: 28 }, (_, i) => {
+      // Distribute chunks along left pillar (0..9), top arch (10..18), right pillar (19..27)
+      let u, v;
+      if (i < 10) {
+        u = 0.33 + Math.random() * 0.08;
+        v = 0.43 + (i / 10) * 0.40;
+      } else if (i < 19) {
+        const ang = Math.PI + ((i - 10) / 8) * Math.PI;
+        u = 0.495 + Math.cos(ang) * 0.13;
+        v = 0.43 + Math.sin(ang) * 0.22;
+      } else {
+        u = 0.58 + Math.random() * 0.08;
+        v = 0.43 + ((i - 19) / 9) * 0.40;
+      }
+      const outAng = Math.atan2(v - 0.52, u - 0.495) + (Math.random() - 0.5) * 0.45;
       return {
-        ang,
-        dist: 0.08 + Math.random() * 0.16,
-        speed: 0.45 + Math.random() * 0.75,
-        w: 14 + Math.random() * 26,
-        h: 10 + Math.random() * 20,
-        rot: Math.random() * Math.PI,
+        u,
+        v,
+        uw: 0.045 + Math.random() * 0.035,
+        vh: 0.065 + Math.random() * 0.055,
+        outAng,
+        speed: 0.35 + Math.random() * 0.65,
+        rotSpeed: (Math.random() - 0.5) * 3.2,
       };
     });
 
@@ -114,11 +128,75 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       ctx.fillRect(0, 0, width, height);
 
       // =========================================================
-      // SCENE 1 (0.00 -> 0.22): Cinematic 3D Forest Gate + Wall-Only Hover
+      // SCENE 2 (0.09 -> 0.36): Planet Venus Emerging Behind Shattering Gate
+      // =========================================================
+      const s2In = smoothstep(0.09, 0.21, p);
+      const s2Out = 1 - smoothstep(0.28, 0.37, p);
+      const s2Alpha = s2In * s2Out;
+      if (s2Alpha > 0.01) {
+        const cx = width * 0.5 - smoothMx * 22;
+        const cy = height * 0.5 - smoothMy * 16;
+        const zoomScale = 0.42 + smoothstep(0.09, 0.36, p) * 1.15;
+        const planetR = Math.min(width, height) * 0.34 * zoomScale;
+        const flameFlicker = 0.94 + 0.06 * Math.sin(t * 2.4);
+
+        ctx.save();
+
+        // 1) Luminous Golden-White Atmospheric Corona behind Venus
+        ctx.globalCompositeOperation = 'screen';
+        const coronaGrad = ctx.createRadialGradient(cx, cy, planetR * 0.55, cx, cy, planetR * 1.48);
+        coronaGrad.addColorStop(0, `rgba(255, 244, 200, ${0.42 * flameFlicker * s2Alpha})`);
+        coronaGrad.addColorStop(0.35, `rgba(255, 195, 85, ${0.32 * s2Alpha})`);
+        coronaGrad.addColorStop(0.70, `rgba(255, 125, 30, ${0.12 * s2Alpha})`);
+        coronaGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coronaGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, planetR * 1.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2) Render 3D CG Planet Venus with gentle slow rotation & mouse tilt
+        if (venusImg.complete && venusImg.naturalWidth > 0) {
+          const vSize = planetR * 2.25;
+          const vAspect = venusImg.naturalWidth / venusImg.naturalHeight;
+          const drawW = vAspect >= 1 ? vSize * vAspect : vSize;
+          const drawH = vAspect >= 1 ? vSize : vSize / vAspect;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = s2Alpha;
+          ctx.translate(cx, cy);
+          ctx.rotate(t * 0.035 + smoothMx * 0.06);
+          ctx.drawImage(venusImg, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+          ctx.restore();
+        }
+
+        // 3) Soft golden-white sunlit crescent rim shimmer
+        ctx.globalCompositeOperation = 'screen';
+        const rimGrad = ctx.createRadialGradient(
+          cx - planetR * 0.25,
+          cy - planetR * 0.20,
+          planetR * 0.2,
+          cx,
+          cy,
+          planetR * 1.05
+        );
+        rimGrad.addColorStop(0, `rgba(255, 250, 225, ${0.14 * flameFlicker * s2Alpha})`);
+        rimGrad.addColorStop(0.65, `rgba(255, 200, 90, ${0.10 * s2Alpha})`);
+        rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, planetR * 1.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // =========================================================
+      // SCENE 1 (0.00 -> 0.23): Stone Gate + Wall Hover + Gate Destruction Reveal
       // =========================================================
       const s1Alpha = 1 - smoothstep(0.14, 0.24, p);
       if (s1Alpha > 0.01 && archImg.complete && archImg.naturalWidth > 0) {
-        const breakProgress = smoothstep(0.06, 0.21, p);
+        const breakProgress = smoothstep(0.06, 0.23, p);
         const zoom = 1.0 + breakProgress * 0.85;
         const imgAspect = archImg.naturalWidth / archImg.naturalHeight;
         const viewAspect = width / height;
@@ -156,11 +234,20 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         smoothGateHover += (onGateWall - smoothGateHover) * 0.16;
 
         ctx.save();
+        // Cut an expanding shattered hole through the center of the gate as walls break apart so Venus shines through!
+        if (breakProgress > 0.02) {
+          const holeR = Math.max(width, height) * breakProgress * 0.92;
+          ctx.beginPath();
+          ctx.rect(0, 0, width, height);
+          ctx.arc(width * 0.5, height * 0.5, holeR, 0, Math.PI * 2);
+          ctx.clip('evenodd');
+        }
+
         ctx.globalAlpha = s1Alpha * (1 - breakProgress * 0.55);
         ctx.drawImage(archImg, offsetX, offsetY, drawW, drawH);
 
         // Wall-only local illumination (+1cm margin)
-        if (smoothGateHover > 0.015) {
+        if (smoothGateHover > 0.015 && breakProgress < 0.4) {
           const glowR = Math.max(58, Math.min(width, height) * 0.09);
           const X = (u) => offsetX + u * drawW;
           const Y = (v) => offsetY + v * drawH;
@@ -214,92 +301,34 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = rayGrad;
         ctx.fillRect(0, 0, width, height);
+        ctx.restore();
 
-        // 3D Stone fragments breaking outward with depth shading
-        if (breakProgress > 0.03) {
-          ctx.globalCompositeOperation = 'source-over';
-          fragments.forEach((f) => {
-            const d = (f.dist + breakProgress * f.speed) * Math.min(width, height);
-            const fx = width * 0.5 + Math.cos(f.ang) * d;
-            const fy = height * 0.5 + Math.sin(f.ang) * d;
-            const scale = 1 + breakProgress * 1.5;
+        // Real textured stone chunks breaking off the gate walls and flying outward in 3D
+        if (breakProgress > 0.02) {
+          ctx.save();
+          wallChunks.forEach((c) => {
+            const sx = c.u * archImg.naturalWidth;
+            const sy = c.v * archImg.naturalHeight;
+            const sw = c.uw * archImg.naturalWidth;
+            const sh = c.vh * archImg.naturalHeight;
+
+            const startX = offsetX + c.u * drawW;
+            const startY = offsetY + c.v * drawH;
+            const flyDist = breakProgress * c.speed * Math.min(width, height) * 0.85;
+            const fx = startX + Math.cos(c.outAng) * flyDist;
+            const fy = startY + Math.sin(c.outAng) * flyDist + breakProgress * breakProgress * 45;
+            const dw = c.uw * drawW * (1 + breakProgress * 0.9);
+            const dh = c.vh * drawH * (1 + breakProgress * 0.9);
+
             ctx.save();
             ctx.translate(fx, fy);
-            ctx.rotate(f.rot + breakProgress * 1.6);
-            ctx.globalAlpha = s1Alpha * (1 - breakProgress * 0.72);
-            const fg = ctx.createLinearGradient(-f.w * 0.5, -f.h * 0.5, f.w * 0.5, f.h * 0.5);
-            fg.addColorStop(0, '#2a2d26');
-            fg.addColorStop(1, '#0e100d');
-            ctx.fillStyle = fg;
-            ctx.fillRect(-f.w * 0.5 * scale, -f.h * 0.5 * scale, f.w * scale, f.h * scale);
+            ctx.rotate(breakProgress * c.rotSpeed);
+            ctx.globalAlpha = s1Alpha * (1 - breakProgress * 0.65);
+            ctx.drawImage(archImg, sx, sy, sw, sh, -dw * 0.5, -dh * 0.5, dw, dh);
             ctx.restore();
           });
-        }
-        ctx.restore();
-      }
-
-      // =========================================================
-      // SCENE 2 (0.14 -> 0.36): Cinematic 3D CG Planet Venus
-      // =========================================================
-      const s2In = smoothstep(0.12, 0.21, p);
-      const s2Out = 1 - smoothstep(0.28, 0.37, p);
-      const s2Alpha = s2In * s2Out;
-      if (s2Alpha > 0.01) {
-        const cx = width * 0.5 - smoothMx * 22;
-        const cy = height * 0.5 - smoothMy * 16;
-        const zoomScale = 0.72 + smoothstep(0.12, 0.36, p) * 0.85;
-        const planetR = Math.min(width, height) * 0.34 * zoomScale;
-        const flameFlicker = 0.94 + 0.06 * Math.sin(t * 2.4);
-
-        ctx.save();
-
-        // 1) Luminous Golden-White Atmospheric Corona behind Venus
-        ctx.globalCompositeOperation = 'screen';
-        const coronaGrad = ctx.createRadialGradient(cx, cy, planetR * 0.55, cx, cy, planetR * 1.48);
-        coronaGrad.addColorStop(0, `rgba(255, 244, 200, ${0.42 * flameFlicker * s2Alpha})`);
-        coronaGrad.addColorStop(0.35, `rgba(255, 195, 85, ${0.32 * s2Alpha})`);
-        coronaGrad.addColorStop(0.70, `rgba(255, 125, 30, ${0.12 * s2Alpha})`);
-        coronaGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = coronaGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, planetR * 1.48, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 2) Render 3D CG Planet Venus with gentle slow rotation & mouse tilt
-        if (venusImg.complete && venusImg.naturalWidth > 0) {
-          const vSize = planetR * 2.25;
-          const vAspect = venusImg.naturalWidth / venusImg.naturalHeight;
-          const drawW = vAspect >= 1 ? vSize * vAspect : vSize;
-          const drawH = vAspect >= 1 ? vSize : vSize / vAspect;
-
-          ctx.save();
-          ctx.globalCompositeOperation = 'screen';
-          ctx.globalAlpha = s2Alpha;
-          ctx.translate(cx, cy);
-          ctx.rotate(t * 0.035 + smoothMx * 0.06);
-          ctx.drawImage(venusImg, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
           ctx.restore();
         }
-
-        // 3) Soft golden-white sunlit crescent rim shimmer
-        ctx.globalCompositeOperation = 'screen';
-        const rimGrad = ctx.createRadialGradient(
-          cx - planetR * 0.25,
-          cy - planetR * 0.20,
-          planetR * 0.2,
-          cx,
-          cy,
-          planetR * 1.05
-        );
-        rimGrad.addColorStop(0, `rgba(255, 250, 225, ${0.14 * flameFlicker * s2Alpha})`);
-        rimGrad.addColorStop(0.65, `rgba(255, 200, 90, ${0.10 * s2Alpha})`);
-        rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = rimGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, planetR * 1.05, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
       }
 
       // =========================================================
@@ -461,10 +490,14 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           const flowerCenterX = baseCenterX + cursorMoveX;
           const flowerCenterY = baseCenterY + cursorMoveY;
 
-          const boxW = Math.min(270, width * 0.32);
-          const boxH = boxW;
-          const boxX = baseCenterX - boxW * 0.5;
-          const boxY = baseCenterY - boxH * 0.5;
+          const startSize = Math.min(270, width * 0.32);
+          const boxExpand = smoothstep(0.75, 0.87, p);
+          const boxW = startSize + (width * 1.04 - startSize) * boxExpand;
+          const boxH = startSize + (height * 1.04 - startSize) * boxExpand;
+          const startX = baseCenterX - startSize * 0.5;
+          const startY = baseCenterY - startSize * 0.5;
+          const boxX = startX + (-width * 0.02 - startX) * boxExpand;
+          const boxY = startY + (-height * 0.02 - startY) * boxExpand;
 
           const drawTransformedFlower = (filterStr, alphaMult) => {
             ctx.save();

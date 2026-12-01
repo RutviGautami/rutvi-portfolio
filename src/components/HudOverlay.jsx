@@ -228,9 +228,10 @@ export default function HudOverlay({
           ======================================================= */}
       {heroOpacity > 0.02 && (
         <div style={{ opacity: heroOpacity }} className="absolute inset-0">
-          {/* Soft Fading & Glowing SVG Callout Lines (No harsh cyber lines) */}
+          {/* Soft Fading & Glowing SVG Callout Lines (fade smoothly when flower box expands full-page) */}
           <svg
-            className="hidden md:block absolute inset-0 w-full h-full pointer-events-none"
+            style={{ opacity: Math.max(0, 1 - Math.max(0, (scrollProgress - 0.75) / 0.06)) }}
+            className="hidden md:block absolute inset-0 w-full h-full pointer-events-none transition-opacity"
             viewBox="0 0 1440 900"
             preserveAspectRatio="none"
           >
