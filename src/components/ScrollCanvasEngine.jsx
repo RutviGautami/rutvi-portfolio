@@ -401,15 +401,27 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         sunGlints.forEach((g) => {
           const depth = g.row / 19;
           const yBase = topY + Math.pow(depth, 1.38) * (height * 0.34);
-          const gx = g.u * width;
+          const spread = (g.u - 0.62) * width * (0.35 + depth * 0.85);
+          const gx = sunX + spread + Math.sin(t * 1.4 + g.phase) * (4 + depth * 10);
+          const u = gx / width;
           const gy =
             yBase -
-            (Math.sin(g.u * 7.5 + fly + g.row * 0.55) * (10 + depth * 18) +
-              Math.cos(g.u * 13.0 - fly * 0.7 + g.row * 0.8) * (5 + depth * 8));
-          const flicker = 0.4 + 0.6 * Math.sin(t * 3.5 + g.phase);
+            (Math.sin(u * 7.5 + fly + g.row * 0.55) * (10 + depth * 18) +
+              Math.cos(u * 13.0 - fly * 0.7 + g.row * 0.8) * (5 + depth * 8));
+          const flicker = 0.35 + 0.65 * Math.sin(t * 3.2 + g.phase);
+          const centerFalloff = Math.max(0, 1 - Math.abs(spread) / (width * 0.24));
+          const alpha = flicker * (0.28 + 0.68 * centerFalloff) * s3Alpha;
+          const streakW = (6 + g.r * 9) * (0.45 + depth * 1.35);
+          const streakH = 1.0 + depth * 1.6;
+
           ctx.beginPath();
-          ctx.arc(gx, gy, g.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 220, 145, ${flicker * 0.88 * s3Alpha})`;
+          ctx.ellipse(gx, gy, streakW * 1.6, streakH * 2.2, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 200, 110, ${alpha * 0.35})`;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, streakW, streakH, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 242, 205, ${alpha * 0.92})`;
           ctx.fill();
         });
         ctx.restore();
