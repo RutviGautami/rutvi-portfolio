@@ -156,24 +156,51 @@ export default function HudOverlay({
       </header>
 
       {/* =======================================================
-          SCENE 1 INTRO SCROLL PROMPT
+          SCENE 1 CINEMATIC GATE TITLE & SCROLL PROMPT
           ======================================================= */}
       {introPromptOpacity > 0.02 && (
-        <div
-          style={{ opacity: introPromptOpacity }}
-          className="absolute bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 transition-opacity"
-        >
-          <span className="font-mono-hud text-[10px] tracking-[0.35em] text-white/75 uppercase">
-            SCROLL TO ENTER PORTAL
-          </span>
-          <div className="w-[1px] h-9 bg-gradient-to-b from-[#00D4FF] to-transparent animate-pulse" />
-          <button
-            onClick={onJumpToHero}
-            className="pointer-events-auto font-mono-hud text-[9px] tracking-[0.22em] text-white/45 hover:text-[#00D4FF] transition-colors mt-1"
+        <>
+          {/* Editorial Title Framed Inside the Stone Archway */}
+          <div
+            style={{
+              opacity: introPromptOpacity,
+              transform: `translate(-50%, calc(-50% - ${(1 - introPromptOpacity) * 18}px))`,
+            }}
+            className="absolute left-1/2 top-[44%] text-center pointer-events-none px-4"
           >
-            [ SKIP TO HERO ]
-          </button>
-        </div>
+            <div className="font-mono-hud text-[9px] sm:text-[10px] tracking-[0.42em] text-[#00D4FF]/85 uppercase mb-2.5 drop-shadow-[0_0_12px_rgba(0,212,255,0.45)]">
+              PORTFOLIO · 2026
+            </div>
+            <h2 className="text-xl sm:text-3xl md:text-4xl font-bold tracking-[0.28em] text-white/95 uppercase drop-shadow-[0_0_24px_rgba(0,0,0,0.95)]">
+              RUTVI GAUTAMI
+            </h2>
+            <div
+              className="mx-auto mt-3 h-[1px] w-28 sm:w-36"
+              style={{
+                background: 'linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.75), rgba(255,255,255,0.5), transparent)',
+              }}
+            />
+            <div className="mt-2.5 font-mono-hud text-[9px] sm:text-[10px] tracking-[0.32em] text-white/65 uppercase">
+              SOFTWARE · ML · DATA
+            </div>
+          </div>
+
+          <div
+            style={{ opacity: introPromptOpacity }}
+            className="absolute bottom-14 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 transition-opacity"
+          >
+            <span className="font-mono-hud text-[10px] tracking-[0.35em] text-white/75 uppercase">
+              SCROLL TO ENTER PORTAL
+            </span>
+            <div className="w-[1px] h-9 bg-gradient-to-b from-[#00D4FF] to-transparent animate-pulse" />
+            <button
+              onClick={onJumpToHero}
+              className="pointer-events-auto font-mono-hud text-[9px] tracking-[0.22em] text-white/45 hover:text-[#00D4FF] transition-colors mt-1 cursor-pointer"
+            >
+              [ SKIP TO HERO ]
+            </button>
+          </div>
+        </>
       )}
 
       {/* =======================================================
