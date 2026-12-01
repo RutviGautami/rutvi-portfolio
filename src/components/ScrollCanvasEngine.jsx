@@ -17,6 +17,9 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
     const archImg = new Image();
     archImg.src = './assets/forest-arch.jpg';
 
+    const venusImg = new Image();
+    venusImg.src = './assets/venus.jpg';
+
     const flowerImg = new Image();
     flowerImg.src = './assets/hero-flower.jpg';
 
@@ -236,7 +239,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       }
 
       // =========================================================
-      // SCENE 2 (0.14 -> 0.36): Cinematic 3D Gargantua Black Hole (Tilted Disk + Lensing)
+      // SCENE 2 (0.14 -> 0.36): Cinematic 3D CG Planet Venus
       // =========================================================
       const s2In = smoothstep(0.12, 0.21, p);
       const s2Out = 1 - smoothstep(0.28, 0.37, p);
@@ -244,55 +247,56 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       if (s2Alpha > 0.01) {
         const cx = width * 0.5 - smoothMx * 22;
         const cy = height * 0.5 - smoothMy * 16;
-        const zoomScale = 0.65 + smoothstep(0.12, 0.36, p) * 1.15;
-        const outerR = Math.min(width, height) * 0.38 * zoomScale;
-        const holeR = outerR * 0.40;
-        const flameFlicker = 0.92 + 0.08 * Math.sin(t * 7.5);
+        const zoomScale = 0.72 + smoothstep(0.12, 0.36, p) * 0.85;
+        const planetR = Math.min(width, height) * 0.34 * zoomScale;
+        const flameFlicker = 0.94 + 0.06 * Math.sin(t * 2.4);
 
         ctx.save();
-        ctx.globalCompositeOperation = 'screen';
 
-        // 1) Spherical White & Golden-Yellow Flame Corona (no Saturn ring)
-        const auraGrad = ctx.createRadialGradient(cx, cy, holeR * 0.86, cx, cy, outerR * 1.32);
-        auraGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        auraGrad.addColorStop(0.08, `rgba(255, 255, 255, ${0.98 * flameFlicker * s2Alpha})`);
-        auraGrad.addColorStop(0.20, `rgba(255, 238, 150, ${0.88 * flameFlicker * s2Alpha})`);
-        auraGrad.addColorStop(0.38, `rgba(255, 175, 45, ${0.55 * s2Alpha})`);
-        auraGrad.addColorStop(0.62, `rgba(255, 105, 15, ${0.22 * s2Alpha})`);
-        auraGrad.addColorStop(0.84, `rgba(0, 120, 255, ${0.10 * s2Alpha})`);
-        auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = auraGrad;
+        // 1) Luminous Golden-White Atmospheric Corona behind Venus
+        ctx.globalCompositeOperation = 'screen';
+        const coronaGrad = ctx.createRadialGradient(cx, cy, planetR * 0.55, cx, cy, planetR * 1.48);
+        coronaGrad.addColorStop(0, `rgba(255, 244, 200, ${0.42 * flameFlicker * s2Alpha})`);
+        coronaGrad.addColorStop(0.35, `rgba(255, 195, 85, ${0.32 * s2Alpha})`);
+        coronaGrad.addColorStop(0.70, `rgba(255, 125, 30, ${0.12 * s2Alpha})`);
+        coronaGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coronaGrad;
         ctx.beginPath();
-        ctx.arc(cx, cy, outerR * 1.32, 0, Math.PI * 2);
+        ctx.arc(cx, cy, planetR * 1.48, 0, Math.PI * 2);
         ctx.fill();
 
-        // 2) Orbiting smooth white-yellow flame wisps
-        for (let i = 0; i < 7; i++) {
-          const ang = t * (0.75 + i * 0.14) + (i * Math.PI * 2) / 7;
-          const dist = holeR * (1.14 + (i % 2) * 0.16);
-          const nx = cx + Math.cos(ang) * dist;
-          const ny = cy + Math.sin(ang) * dist;
-          const cloudR = outerR * (0.34 + (i % 3) * 0.06);
-          const cloudGrad = ctx.createRadialGradient(nx, ny, 2, nx, ny, cloudR);
-          cloudGrad.addColorStop(0, `rgba(255, 252, 225, ${0.42 * flameFlicker * s2Alpha})`);
-          cloudGrad.addColorStop(0.35, `rgba(255, 210, 80, ${0.28 * s2Alpha})`);
-          cloudGrad.addColorStop(0.7, `rgba(255, 120, 20, ${0.10 * s2Alpha})`);
-          cloudGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = cloudGrad;
-          ctx.beginPath();
-          ctx.arc(nx, ny, cloudR, 0, Math.PI * 2);
-          ctx.fill();
+        // 2) Render 3D CG Planet Venus with gentle slow rotation & mouse tilt
+        if (venusImg.complete && venusImg.naturalWidth > 0) {
+          const vSize = planetR * 2.25;
+          const vAspect = venusImg.naturalWidth / venusImg.naturalHeight;
+          const drawW = vAspect >= 1 ? vSize * vAspect : vSize;
+          const drawH = vAspect >= 1 ? vSize : vSize / vAspect;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = s2Alpha;
+          ctx.translate(cx, cy);
+          ctx.rotate(t * 0.035 + smoothMx * 0.06);
+          ctx.drawImage(venusImg, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+          ctx.restore();
         }
 
-        // 3) Pure pitch-black Event Horizon Sphere
-        ctx.globalCompositeOperation = 'source-over';
-        const horizonGrad = ctx.createRadialGradient(cx, cy, holeR * 0.72, cx, cy, holeR * 1.08);
-        horizonGrad.addColorStop(0, '#000000');
-        horizonGrad.addColorStop(0.82, '#000000');
-        horizonGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = horizonGrad;
+        // 3) Soft golden-white sunlit crescent rim shimmer
+        ctx.globalCompositeOperation = 'screen';
+        const rimGrad = ctx.createRadialGradient(
+          cx - planetR * 0.25,
+          cy - planetR * 0.20,
+          planetR * 0.2,
+          cx,
+          cy,
+          planetR * 1.05
+        );
+        rimGrad.addColorStop(0, `rgba(255, 250, 225, ${0.14 * flameFlicker * s2Alpha})`);
+        rimGrad.addColorStop(0.65, `rgba(255, 200, 90, ${0.10 * s2Alpha})`);
+        rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rimGrad;
         ctx.beginPath();
-        ctx.arc(cx, cy, holeR * 1.08, 0, Math.PI * 2);
+        ctx.arc(cx, cy, planetR * 1.05, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();

@@ -355,7 +355,7 @@ export default function HudOverlay({
       >
         {[
           { num: '01', label: 'GATE', target: 0.0 },
-          { num: '02', label: 'BLACK HOLE', target: 0.23 },
+          { num: '02', label: 'VENUS', target: 0.23 },
           { num: '03', label: 'OCEAN', target: 0.40 },
           { num: '04', label: 'RIBBON', target: 0.56 },
           { num: '05', label: 'HERO', target: 0.76 },
