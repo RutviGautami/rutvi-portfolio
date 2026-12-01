@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --void: #000000;
+    --obsidian: #050508;
+    --cyan: #00d4ff;
+    --cobalt: #0066ff;
+    --hud-line: rgba(255, 255, 255, 0.28);
+  }
+
+  html {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+
+  body {
+    background-color: #000000;
+    margin: 0;
+  }
+
+  @media (pointer: fine) {
+    html, body, a, button {
+      cursor: none !important;
+    }
+  }
+}
+
+.font-mono-hud {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@keyframes hudPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-wave-1 { animation: waveBar 0.9s ease-in-out infinite 0s; }
+.animate-wave-2 { animation: waveBar 0.9s ease-in-out infinite 0.18s; }
+.animate-wave-3 { animation: waveBar 0.9s ease-in-out infinite 0.36s; }
+.animate-wave-4 { animation: waveBar 0.9s ease-in-out infinite 0.54s; }
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes timelineReveal {
+  from {
+    transform: scaleY(0);
+    opacity: 0.2;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-card-in {
+  opacity: 0;
+  animation: cardReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-timeline-line {
+  transform-origin: top;
+  animation: timelineReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
