@@ -746,16 +746,6 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.fill();
         ctx.restore();
 
-        // Anamorphic horizontal golden lens flare streak
-        const flareY = height * 0.24 - smoothMy * 10;
-        const flareGrad = ctx.createLinearGradient(0, flareY, width, flareY);
-        flareGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        flareGrad.addColorStop(0.55, `rgba(255, 215, 145, ${0.16 * beamPulse * s6Alpha})`);
-        flareGrad.addColorStop(0.88, `rgba(255, 245, 220, ${0.32 * beamPulse * s6Alpha})`);
-        flareGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = flareGrad;
-        ctx.fillRect(0, flareY - 1.5, width, 3);
-
         const sunOrigin = ctx.createRadialGradient(
           width * 0.92,
           height * 0.16,
