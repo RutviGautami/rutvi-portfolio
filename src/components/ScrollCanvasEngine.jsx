@@ -367,6 +367,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         for (let r = 0; r < rows; r++) {
           const depth = r / (rows - 1);
           const yBase = topY + Math.pow(depth, 1.38) * (height * 0.34);
+          const rowPts = [];
 
           ctx.beginPath();
           for (let c = 0; c <= cols; c++) {
@@ -376,6 +377,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
               Math.sin(u * 7.5 + fly + r * 0.55) * (10 + depth * 18) +
               Math.cos(u * 13.0 - fly * 0.7 + r * 0.8) * (5 + depth * 8);
             const py = yBase - wave;
+            rowPts.push({ px, py, wave, u });
             if (c === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           }
@@ -390,12 +392,33 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           ctx.lineWidth = 0.9 + depth * 1.15;
           ctx.stroke();
 
-          // Subtle volumetric water depth fill
+          // Volumetric water depth fill (richer in foreground)
           ctx.lineTo(width, height);
           ctx.lineTo(0, height);
           ctx.closePath();
-          ctx.fillStyle = `rgba(0, 85, 195, ${0.024 * s3Alpha})`;
+          ctx.fillStyle = `rgba(0, 85, 195, ${(0.02 + depth * 0.026) * s3Alpha})`;
           ctx.fill();
+
+          // Bioluminescent wave crests & foam highlights on peaks
+          const crestThresh = 7 + depth * 12;
+          for (let c = 1; c < rowPts.length; c++) {
+            const p0 = rowPts[c - 1];
+            const p1 = rowPts[c];
+            const peak = (p0.wave + p1.wave) * 0.5;
+            if (peak > crestThresh) {
+              const strength = Math.min(1, (peak - crestThresh) / (8 + depth * 12));
+              const nearSun = Math.max(0, 1 - Math.abs(p1.px - sunX) / (width * 0.22));
+              ctx.beginPath();
+              ctx.moveTo(p0.px, p0.py);
+              ctx.lineTo(p1.px, p1.py);
+              ctx.strokeStyle =
+                nearSun > 0.35
+                  ? `rgba(255, 245, 200, ${strength * (0.4 + depth * 0.45) * s3Alpha})`
+                  : `rgba(145, 246, 255, ${strength * (0.35 + depth * 0.5) * s3Alpha})`;
+              ctx.lineWidth = 1.4 + depth * 1.8 * strength;
+              ctx.stroke();
+            }
+          }
         }
 
         sunGlints.forEach((g) => {
