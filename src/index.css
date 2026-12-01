@@ -25,6 +25,11 @@
     margin: 0;
   }
 
+  ::selection {
+    background: rgba(0, 212, 255, 0.28);
+    color: #ffffff;
+  }
+
   @media (pointer: fine) {
     html, body, a, button {
       cursor: none !important;

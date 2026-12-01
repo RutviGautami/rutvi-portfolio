@@ -61,6 +61,17 @@ export default function HudOverlay({
 
   return (
     <div className="fixed inset-0 z-10 pointer-events-none select-none overflow-hidden">
+      {/* Top Scroll Progress Hairline */}
+      <div className="fixed top-0 left-0 right-0 h-[2px] bg-white/[0.06] z-30 pointer-events-none">
+        <div
+          className="h-full transition-[width] duration-75 ease-out shadow-[0_0_10px_rgba(0,212,255,0.65)]"
+          style={{
+            width: `${Math.min(100, Math.max(0, scrollProgress * 100))}%`,
+            background: 'linear-gradient(90deg, #0066FF, #00D4FF 65%, #FFB36B)',
+          }}
+        />
+      </div>
+
       {/* =======================================================
           TOP HUD BAR (Logo left + Audio/Available/Menu right)
           ======================================================= */}
@@ -99,11 +110,11 @@ export default function HudOverlay({
         </button>
 
         {/* Top-right: Audio waveform toggle + AVAILABLE + ••• menu */}
-        <div className="flex items-center gap-4 sm:gap-6">
+        <div className="flex items-center gap-3 sm:gap-4">
           {/* Audio Waveform Toggle */}
           <button
             onClick={onToggleSound}
-            className="flex items-center gap-2 px-2.5 py-1.5 border border-white/15 hover:border-[#00D4FF]/60 bg-black/40 backdrop-blur-sm transition-colors"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 hover:border-[#00D4FF]/60 hover:shadow-[0_0_16px_rgba(0,212,255,0.2)] bg-black/45 backdrop-blur-md transition-all duration-300"
             title={soundOn ? 'Mute Ambient Synth' : 'Play Ambient Synth'}
           >
             <div className="flex items-end gap-[2.5px] h-3.5">
@@ -136,16 +147,16 @@ export default function HudOverlay({
           {/* AVAILABLE green indicator */}
           <button
             onClick={() => onOpenArchive('contact')}
-            className="flex items-center gap-2 font-mono-hud text-[10px] tracking-[0.22em] text-white/90 hover:text-white transition-colors"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/10 hover:border-[#22C55E]/50 bg-black/45 backdrop-blur-md font-mono-hud text-[10px] tracking-[0.22em] text-white/90 hover:text-white transition-all duration-300"
           >
-            <span className="w-2 h-2 rounded-full bg-[#22C55E] shadow-[0_0_8px_#22C55E]" />
+            <span className="w-2 h-2 rounded-full bg-[#22C55E] shadow-[0_0_8px_#22C55E] animate-pulse" />
             <span>AVAILABLE</span>
           </button>
 
           {/* ••• Menu Button */}
           <button
             onClick={() => onOpenArchive('projects')}
-            className="flex items-center gap-1 px-2.5 py-2 border border-white/20 hover:border-[#00D4FF] bg-black/50 backdrop-blur-sm transition-colors group"
+            className="flex items-center gap-1 px-3 py-2 rounded-full border border-white/20 hover:border-[#00D4FF]/70 hover:shadow-[0_0_16px_rgba(0,212,255,0.22)] bg-black/50 backdrop-blur-md transition-all duration-300 group"
             aria-label="Open Portfolio Archive"
           >
             <span className="w-1 h-1 rounded-full bg-white group-hover:bg-[#00D4FF]" />
@@ -212,14 +223,16 @@ export default function HudOverlay({
             opacity: quoteOpacity,
             transform: `translateY(${(1 - quoteOpacity) * 14}px)`,
           }}
-          className="absolute bottom-24 left-1/2 -translate-x-1/2 text-center px-6 w-full max-w-3xl"
+          className="absolute bottom-24 left-1/2 -translate-x-1/2 text-center px-4 w-full max-w-2xl"
         >
-          <div className="font-mono-hud text-[10px] tracking-[0.34em] text-[#00D4FF] uppercase mb-2">
-            ENGINEERING SPECTRUM
+          <div className="inline-block rounded-2xl border border-white/10 bg-black/45 backdrop-blur-md px-6 sm:px-8 py-4 shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+            <div className="font-mono-hud text-[10px] tracking-[0.34em] text-[#00D4FF] uppercase mb-1.5">
+              ENGINEERING SPECTRUM
+            </div>
+            <p className="text-sm sm:text-lg font-semibold tracking-[0.18em] text-white/95 uppercase drop-shadow-[0_0_16px_rgba(0,212,255,0.45)]">
+              Full-Stack Systems · Machine Learning · Data Analytics
+            </p>
           </div>
-          <p className="text-sm sm:text-lg font-semibold tracking-[0.18em] text-white/95 uppercase drop-shadow-[0_0_16px_rgba(0,212,255,0.45)]">
-            Full-Stack Systems · Machine Learning · Data Analytics
-          </p>
         </div>
       )}
 
@@ -303,42 +316,42 @@ export default function HudOverlay({
           </div>
 
           {/* Left Editorial Hero Text Block */}
-          <div className="absolute left-6 sm:left-14 lg:left-20 top-1/2 -translate-y-1/2 max-w-md sm:max-w-lg pointer-events-auto">
+          <div className="absolute left-6 sm:left-14 lg:left-20 top-1/2 -translate-y-1/2 max-w-md sm:max-w-lg pointer-events-auto rounded-3xl bg-black/35 sm:bg-black/25 backdrop-blur-sm border border-white/[0.06] p-6 sm:p-8 shadow-[0_16px_48px_rgba(0,0,0,0.45)]">
             <div className="font-mono-hud text-[10px] tracking-[0.3em] text-[#00D4FF] mb-3 uppercase">
               PORTFOLIO // 2026
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[0.98] uppercase">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[0.98] uppercase drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)]">
               {PROFILE.headline}
             </h1>
 
-            <p className="mt-3 font-mono-hud text-xs sm:text-sm tracking-[0.26em] text-white/80 uppercase">
+            <p className="mt-3 font-mono-hud text-xs sm:text-sm tracking-[0.26em] text-white/85 uppercase">
               {PROFILE.role}
             </p>
 
-            <p className="mt-5 text-xs sm:text-sm leading-relaxed text-[#A0A0A0] max-w-md">
+            <p className="mt-5 text-xs sm:text-sm leading-relaxed text-[#B5BCC9] max-w-md">
               {PROFILE.bio}
             </p>
 
             {/* Action CTA Buttons */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-2.5">
               <button
                 onClick={() => onOpenArchive('projects')}
-                className="px-6 py-2.5 border border-white/65 hover:border-[#00D4FF] hover:bg-[#00D4FF]/10 text-white font-mono-hud text-xs tracking-[0.2em] transition-all duration-200 cursor-pointer"
+                className="px-6 py-2.5 rounded-full border border-[#00D4FF]/70 bg-[#00D4FF]/15 hover:bg-[#00D4FF]/25 hover:border-[#00D4FF] shadow-[0_0_24px_rgba(0,212,255,0.25)] text-white font-mono-hud text-xs tracking-[0.2em] transition-all duration-300 cursor-pointer"
               >
                 PROJECTS [08] ↗
               </button>
 
               <button
                 onClick={() => onOpenArchive('experience')}
-                className="px-4 py-2.5 border border-white/25 hover:border-white/65 text-white/80 hover:text-white font-mono-hud text-[11px] tracking-[0.18em] transition-all duration-200 cursor-pointer"
+                className="px-4 py-2.5 rounded-full border border-white/20 bg-black/35 hover:border-white/60 hover:bg-white/[0.06] text-white/85 hover:text-white font-mono-hud text-[11px] tracking-[0.16em] transition-all duration-300 cursor-pointer"
               >
                 EXPERIENCE &amp; EDU
               </button>
 
               <button
                 onClick={() => onOpenArchive('contact')}
-                className="px-4 py-2.5 border border-white/25 hover:border-white/65 text-white/80 hover:text-white font-mono-hud text-[11px] tracking-[0.18em] transition-all duration-200 cursor-pointer"
+                className="px-4 py-2.5 rounded-full border border-white/20 bg-black/35 hover:border-white/60 hover:bg-white/[0.06] text-white/85 hover:text-white font-mono-hud text-[11px] tracking-[0.16em] transition-all duration-300 cursor-pointer"
               >
                 SKILLS &amp; CONTACT
               </button>
@@ -402,26 +415,26 @@ export default function HudOverlay({
           }}
           className="absolute inset-0 pointer-events-none transition-transform duration-300 ease-out"
         >
-          <div className="absolute right-6 sm:right-14 lg:right-20 bottom-20 sm:bottom-24 text-right pointer-events-auto space-y-3">
+          <div className="absolute right-6 sm:right-14 lg:right-20 bottom-20 sm:bottom-24 text-right pointer-events-auto space-y-3 rounded-3xl bg-black/35 backdrop-blur-sm border border-white/[0.08] p-6 sm:p-7 shadow-[0_16px_48px_rgba(0,0,0,0.45)]">
             <div className="font-mono-hud text-[10px] tracking-[0.3em] text-[#FFB36B] uppercase">
               LET&apos;S BUILD TOGETHER
             </div>
-            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white uppercase">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white uppercase drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)]">
               REACH OUT
             </h2>
-            <p className="text-xs sm:text-sm text-white/70 max-w-xs ml-auto">
+            <p className="text-xs sm:text-sm text-white/75 max-w-xs ml-auto">
               Open for Software Engineering, ML &amp; Data Analyst internships and projects.
             </p>
-            <div className="pt-2 flex flex-wrap justify-end gap-3">
+            <div className="pt-2 flex flex-wrap justify-end gap-2.5">
               <button
                 onClick={() => onOpenArchive('contact')}
-                className="px-6 py-2.5 border border-white/70 hover:border-[#FFB36B] hover:bg-[#FFB36B]/15 text-white font-mono-hud text-xs tracking-[0.22em] transition-all cursor-pointer uppercase"
+                className="px-6 py-2.5 rounded-full border border-[#FFB36B]/70 bg-[#FFB36B]/15 hover:bg-[#FFB36B]/25 hover:border-[#FFB36B] shadow-[0_0_24px_rgba(255,179,107,0.22)] text-white font-mono-hud text-xs tracking-[0.22em] transition-all duration-300 cursor-pointer uppercase"
               >
                 CONTACT &amp; LINKS ↗
               </button>
               <button
                 onClick={onEmailClick}
-                className="px-5 py-2.5 border border-white/25 hover:border-white text-white/80 hover:text-white font-mono-hud text-xs tracking-[0.18em] transition-all uppercase cursor-pointer"
+                className="px-5 py-2.5 rounded-full border border-white/25 bg-black/35 hover:border-white/70 hover:bg-white/[0.06] text-white/85 hover:text-white font-mono-hud text-xs tracking-[0.18em] transition-all duration-300 uppercase cursor-pointer"
               >
                 EMAIL ME
               </button>
