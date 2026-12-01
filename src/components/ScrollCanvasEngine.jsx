@@ -252,7 +252,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
-        // 1) Vertical Gravitational Lensing Halo (white & golden-yellow flame)
+        // 1) Spherical White & Golden-Yellow Flame Corona (no Saturn ring)
         const auraGrad = ctx.createRadialGradient(cx, cy, holeR * 0.86, cx, cy, outerR * 1.32);
         auraGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
         auraGrad.addColorStop(0.08, `rgba(255, 255, 255, ${0.98 * flameFlicker * s2Alpha})`);
@@ -266,25 +266,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.arc(cx, cy, outerR * 1.32, 0, Math.PI * 2);
         ctx.fill();
 
-        // 2) 3D Perspective-Tilted Accretion Disk behind & in front of the black hole
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(-0.14 + smoothMx * 0.05);
-        ctx.scale(1, 0.24 + smoothMy * 0.04);
-        const diskR = outerR * 1.55;
-        const diskGrad = ctx.createRadialGradient(0, 0, holeR * 0.95, 0, 0, diskR);
-        diskGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        diskGrad.addColorStop(0.15, `rgba(255, 252, 230, ${0.95 * flameFlicker * s2Alpha})`);
-        diskGrad.addColorStop(0.38, `rgba(255, 200, 70, ${0.75 * s2Alpha})`);
-        diskGrad.addColorStop(0.70, `rgba(255, 110, 20, ${0.28 * s2Alpha})`);
-        diskGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = diskGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, diskR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // 3) Orbiting smooth white-yellow flame wisps
+        // 2) Orbiting smooth white-yellow flame wisps
         for (let i = 0; i < 7; i++) {
           const ang = t * (0.75 + i * 0.14) + (i * Math.PI * 2) / 7;
           const dist = holeR * (1.14 + (i % 2) * 0.16);
@@ -302,7 +284,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           ctx.fill();
         }
 
-        // 4) Pure pitch-black Event Horizon Sphere with subtle 3D rim
+        // 3) Pure pitch-black Event Horizon Sphere
         ctx.globalCompositeOperation = 'source-over';
         const horizonGrad = ctx.createRadialGradient(cx, cy, holeR * 0.72, cx, cy, holeR * 1.08);
         horizonGrad.addColorStop(0, '#000000');
@@ -312,23 +294,6 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.beginPath();
         ctx.arc(cx, cy, holeR * 1.08, 0, Math.PI * 2);
         ctx.fill();
-
-        // Foreground thin horizontal accretion equator crossing in front of the black sphere
-        ctx.globalCompositeOperation = 'screen';
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(-0.14 + smoothMx * 0.05);
-        const eqGrad = ctx.createLinearGradient(-outerR * 1.2, 0, outerR * 1.2, 0);
-        eqGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        eqGrad.addColorStop(0.3, `rgba(255, 210, 95, ${0.55 * s2Alpha})`);
-        eqGrad.addColorStop(0.5, `rgba(255, 252, 235, ${0.85 * flameFlicker * s2Alpha})`);
-        eqGrad.addColorStop(0.7, `rgba(255, 210, 95, ${0.55 * s2Alpha})`);
-        eqGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = eqGrad;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, outerR * 1.25, 4.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
 
         ctx.restore();
       }
