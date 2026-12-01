@@ -416,7 +416,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       }
 
       // =========================================================
-      // SCENE 4 (0.47 -> 0.67): 3D Translucent Silk Ribbons -> White Sweep
+      // SCENE 4 (0.47 -> 0.67): Filled 3D Twisting Silk Ribbon + Shedding Micro-Sparks
       // =========================================================
       const s4In = smoothstep(0.46, 0.54, p);
       const s4Out = 1 - smoothstep(0.61, 0.69, p);
@@ -426,27 +426,61 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
-        const ribbonCount = 10;
-        for (let w = 0; w < ribbonCount; w++) {
-          ctx.beginPath();
-          const steps = 100;
-          for (let i = 0; i <= steps; i++) {
-            const u = i / steps;
-            const x = u * width;
-            const waveY =
-              height * (0.58 - u * 0.16 + w * 0.014) +
-              Math.sin(u * 4.6 + t * 1.4 + w * 0.28) * (height * 0.14) -
-              smoothMy * 22;
-            if (i === 0) ctx.moveTo(x, waveY);
-            else ctx.lineTo(x, waveY);
-          }
+        const steps = 90;
+        const topPts = [];
+        const botPts = [];
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const x = u * width;
+          const centerY =
+            height * (0.58 - u * 0.18) +
+            Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
+            smoothMy * 22;
+          const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
+          const thickness = 18 + Math.abs(twist) * 1.15;
+          topPts.push({ x, y: centerY - thickness * 0.5 });
+          botPts.push({ x, y: centerY + thickness * 0.5 });
+        }
 
-          const r = Math.round(0 + whiteShift * 255);
-          const g = Math.round(180 + whiteShift * 75);
-          const b = 255;
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.55 - w * 0.04) * s4Alpha})`;
-          ctx.lineWidth = (2.8 - w * 0.2) + whiteShift * 3.2;
+        // Filled translucent volumetric silk ribbon
+        ctx.beginPath();
+        topPts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        for (let i = botPts.length - 1; i >= 0; i--) {
+          ctx.lineTo(botPts[i].x, botPts[i].y);
+        }
+        ctx.closePath();
+
+        const rCol = Math.round(0 + whiteShift * 255);
+        const gCol = Math.round(195 + whiteShift * 60);
+        const silkFill = ctx.createLinearGradient(0, height * 0.25, width, height * 0.75);
+        silkFill.addColorStop(0, `rgba(0, 102, 255, ${0.18 * s4Alpha})`);
+        silkFill.addColorStop(0.45, `rgba(${rCol}, ${gCol}, 255, ${0.42 * s4Alpha})`);
+        silkFill.addColorStop(0.75, `rgba(220, 248, 255, ${(0.34 + whiteShift * 0.28) * s4Alpha})`);
+        silkFill.addColorStop(1, `rgba(255, 255, 255, ${(0.22 + whiteShift * 0.35) * s4Alpha})`);
+        ctx.fillStyle = silkFill;
+        ctx.fill();
+
+        // Bright specular silk edge highlights
+        const drawRim = (pts, alpha, lw) => {
+          ctx.beginPath();
+          pts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.strokeStyle = `rgba(${Math.round(140 + whiteShift * 115)}, 245, 255, ${alpha * s4Alpha})`;
+          ctx.lineWidth = lw;
           ctx.stroke();
+        };
+        drawRim(topPts, 0.85, 2.2 + whiteShift * 1.4);
+        drawRim(botPts, 0.58, 1.5 + whiteShift * 1.0);
+
+        // Glowing cyan and white micro-sparks shedding off the ribbon crest
+        for (let s = 0; s < 26; s++) {
+          const idx = Math.floor(((s / 26 + t * 0.08) % 1) * steps);
+          const pt = topPts[idx] || topPts[0];
+          const driftY = Math.sin(t * 2.5 + s) * 18 - (s % 4) * 6;
+          const alpha = (0.38 + 0.62 * Math.sin(t * 3.8 + s * 1.7)) * s4Alpha;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y + driftY, 1.3 + (s % 3) * 0.7, 0, Math.PI * 2);
+          ctx.fillStyle = s % 2 === 0 ? `rgba(210, 248, 255, ${alpha})` : `rgba(0, 212, 255, ${alpha})`;
+          ctx.fill();
         }
         ctx.restore();
       }
