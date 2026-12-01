@@ -408,7 +408,6 @@ export default function ArchiveDrawer({ isOpen, onClose, activeSection, setActiv
                     { label: 'GITHUB', href: PROFILE.github },
                     { label: 'LINKEDIN', href: PROFILE.linkedin },
                     { label: 'LEETCODE', href: PROFILE.leetcode },
-                    { label: 'CODEFORCES', href: PROFILE.codeforces },
                     { label: 'HACKERRANK', href: PROFILE.hackerrank },
                   ].map((link) => (
                     <a

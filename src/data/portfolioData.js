@@ -13,7 +13,6 @@ export const PROFILE = {
   linkedin: "https://www.linkedin.com/in/rutvi-g-6229153ab",
   github: "https://github.com/RutviGautami",
   leetcode: "https://leetcode.com/u/Rutvi_Gautami",
-  codeforces: "https://codeforces.com/profile/Rutvi_G",
   hackerrank: "https://hackerrank.com/h24010101077",
   techfestDrive: "https://drive.google.com/drive/folders/18NwYG5ozi4XSRpTpFOR3gVWNyF49DBDa?usp=sharing"
 };
