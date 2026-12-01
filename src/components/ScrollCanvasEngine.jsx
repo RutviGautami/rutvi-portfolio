@@ -341,32 +341,68 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
+        const topY = height * 0.62 - smoothMy * 14;
         const sunX = width * 0.62 - smoothMx * 22;
-        const sunY = height * 0.44 - smoothMy * 12;
-        const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, Math.max(width, height) * 0.48);
-        sunGrad.addColorStop(0, `rgba(255, 236, 185, ${0.46 * s3Alpha})`);
-        sunGrad.addColorStop(0.28, `rgba(255, 190, 95, ${0.18 * s3Alpha})`);
-        sunGrad.addColorStop(0.65, `rgba(0, 140, 255, ${0.08 * s3Alpha})`);
+        const sunY = topY - height * 0.13 - smoothMy * 10;
+
+        // Atmospheric sky & sun halo
+        const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, Math.max(width, height) * 0.52);
+        sunGrad.addColorStop(0, `rgba(255, 242, 198, ${0.55 * s3Alpha})`);
+        sunGrad.addColorStop(0.22, `rgba(255, 195, 100, ${0.24 * s3Alpha})`);
+        sunGrad.addColorStop(0.58, `rgba(0, 145, 255, ${0.10 * s3Alpha})`);
         sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = sunGrad;
         ctx.fillRect(0, 0, width, height);
 
+        // Crisp glowing sun disc above the horizon
+        const sunR = Math.min(width, height) * 0.045;
+        const discGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, sunR * 2.1);
+        discGrad.addColorStop(0, `rgba(255, 252, 232, ${0.95 * s3Alpha})`);
+        discGrad.addColorStop(0.45, `rgba(255, 220, 138, ${0.72 * s3Alpha})`);
+        discGrad.addColorStop(0.75, `rgba(255, 175, 80, ${0.22 * s3Alpha})`);
+        discGrad.addColorStop(1, 'rgba(255, 175, 80, 0)');
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR * 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = discGrad;
+        ctx.fill();
+
+        // Atmospheric horizon mist band + crisp horizon line
+        const horizonGrad = ctx.createLinearGradient(0, topY - 48, 0, topY + 28);
+        horizonGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        horizonGrad.addColorStop(0.55, `rgba(0, 195, 255, ${0.18 * s3Alpha})`);
+        horizonGrad.addColorStop(0.75, `rgba(255, 215, 140, ${0.16 * s3Alpha})`);
+        horizonGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = horizonGrad;
+        ctx.fillRect(0, topY - 48, width, 76);
+
+        const hLineGrad = ctx.createLinearGradient(0, topY, width, topY);
+        hLineGrad.addColorStop(0, `rgba(0, 140, 255, ${0.15 * s3Alpha})`);
+        hLineGrad.addColorStop(0.45, `rgba(0, 225, 255, ${0.42 * s3Alpha})`);
+        hLineGrad.addColorStop(0.62, `rgba(255, 238, 185, ${0.65 * s3Alpha})`);
+        hLineGrad.addColorStop(0.82, `rgba(0, 215, 255, ${0.38 * s3Alpha})`);
+        hLineGrad.addColorStop(1, `rgba(0, 140, 255, ${0.15 * s3Alpha})`);
+        ctx.beginPath();
+        ctx.moveTo(0, topY);
+        ctx.lineTo(width, topY);
+        ctx.strokeStyle = hLineGrad;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
         // Specular sun-path column reflecting across the 3D water
-        const specGrad = ctx.createRadialGradient(sunX, height * 0.82, 10, sunX, height * 0.82, width * 0.24);
-        specGrad.addColorStop(0, `rgba(255, 224, 150, ${0.22 * s3Alpha})`);
-        specGrad.addColorStop(0.5, `rgba(0, 212, 255, ${0.10 * s3Alpha})`);
+        const specGrad = ctx.createRadialGradient(sunX, height * 0.82, 10, sunX, height * 0.82, width * 0.26);
+        specGrad.addColorStop(0, `rgba(255, 224, 150, ${0.26 * s3Alpha})`);
+        specGrad.addColorStop(0.5, `rgba(0, 212, 255, ${0.12 * s3Alpha})`);
         specGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = specGrad;
-        ctx.fillRect(0, height * 0.60, width, height * 0.40);
+        ctx.fillRect(0, topY, width, height - topY);
 
-        const rows = 20;
-        const cols = 52;
-        const topY = height * 0.66 - smoothMy * 14;
+        const rows = 15;
+        const cols = 54;
         const fly = (p - 0.30) * 14 + t * 0.7;
 
         for (let r = 0; r < rows; r++) {
           const depth = r / (rows - 1);
-          const yBase = topY + Math.pow(depth, 1.38) * (height * 0.34);
+          const yBase = topY + Math.pow(depth, 1.42) * (height - topY + 18);
           const rowPts = [];
 
           ctx.beginPath();
@@ -374,63 +410,76 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
             const u = c / cols;
             const px = u * width;
             const wave =
-              Math.sin(u * 7.5 + fly + r * 0.55) * (10 + depth * 18) +
-              Math.cos(u * 13.0 - fly * 0.7 + r * 0.8) * (5 + depth * 8);
+              Math.sin(u * 7.2 + fly + r * 0.65) * (7 + depth * 22) +
+              Math.cos(u * 13.5 - fly * 0.75 + r * 0.9) * (3.5 + depth * 9);
             const py = yBase - wave;
             rowPts.push({ px, py, wave, u });
             if (c === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           }
 
-          const lineGrad = ctx.createLinearGradient(0, yBase - 20, width, yBase + 20);
-          lineGrad.addColorStop(0, `rgba(0, 102, 255, ${(0.22 + depth * 0.45) * s3Alpha})`);
-          lineGrad.addColorStop(0.56, `rgba(0, 212, 255, ${(0.45 + depth * 0.45) * s3Alpha})`);
-          lineGrad.addColorStop(0.66, `rgba(255, 232, 170, ${(0.48 + depth * 0.35) * s3Alpha})`);
-          lineGrad.addColorStop(0.84, `rgba(0, 212, 255, ${(0.36 + depth * 0.4) * s3Alpha})`);
-          lineGrad.addColorStop(1, `rgba(0, 110, 255, ${(0.22 + depth * 0.35) * s3Alpha})`);
-          ctx.strokeStyle = lineGrad;
-          ctx.lineWidth = 0.9 + depth * 1.15;
-          ctx.stroke();
-
-          // Volumetric water depth fill (richer in foreground)
+          // Opaque/translucent deep-navy wave body so front swells occlude back swells
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
           ctx.lineTo(width, height);
           ctx.lineTo(0, height);
           ctx.closePath();
-          ctx.fillStyle = `rgba(0, 85, 195, ${(0.02 + depth * 0.026) * s3Alpha})`;
+          const bodyGrad = ctx.createLinearGradient(0, yBase - 24, 0, Math.min(height, yBase + 95));
+          bodyGrad.addColorStop(0, `rgba(6, 26, 62, ${(0.72 + depth * 0.22) * s3Alpha})`);
+          bodyGrad.addColorStop(0.45, `rgba(3, 12, 34, ${(0.86 + depth * 0.12) * s3Alpha})`);
+          bodyGrad.addColorStop(1, `rgba(1, 5, 16, ${(0.94 * s3Alpha)})`);
+          ctx.fillStyle = bodyGrad;
           ctx.fill();
+          ctx.restore();
+
+          // Glowing cyan/gold wave rim
+          ctx.beginPath();
+          for (let c = 0; c < rowPts.length; c++) {
+            if (c === 0) ctx.moveTo(rowPts[c].px, rowPts[c].py);
+            else ctx.lineTo(rowPts[c].px, rowPts[c].py);
+          }
+          const lineGrad = ctx.createLinearGradient(0, yBase - 20, width, yBase + 20);
+          lineGrad.addColorStop(0, `rgba(0, 115, 255, ${(0.25 + depth * 0.48) * s3Alpha})`);
+          lineGrad.addColorStop(0.52, `rgba(0, 220, 255, ${(0.48 + depth * 0.45) * s3Alpha})`);
+          lineGrad.addColorStop(0.62, `rgba(255, 235, 175, ${(0.62 + depth * 0.34) * s3Alpha})`);
+          lineGrad.addColorStop(0.76, `rgba(0, 220, 255, ${(0.42 + depth * 0.42) * s3Alpha})`);
+          lineGrad.addColorStop(1, `rgba(0, 115, 255, ${(0.25 + depth * 0.38) * s3Alpha})`);
+          ctx.strokeStyle = lineGrad;
+          ctx.lineWidth = 1.0 + depth * 1.45;
+          ctx.stroke();
 
           // Bioluminescent wave crests & foam highlights on peaks
-          const crestThresh = 7 + depth * 12;
+          const crestThresh = 6 + depth * 13;
           for (let c = 1; c < rowPts.length; c++) {
             const p0 = rowPts[c - 1];
             const p1 = rowPts[c];
             const peak = (p0.wave + p1.wave) * 0.5;
             if (peak > crestThresh) {
-              const strength = Math.min(1, (peak - crestThresh) / (8 + depth * 12));
+              const strength = Math.min(1, (peak - crestThresh) / (7 + depth * 12));
               const nearSun = Math.max(0, 1 - Math.abs(p1.px - sunX) / (width * 0.22));
               ctx.beginPath();
               ctx.moveTo(p0.px, p0.py);
               ctx.lineTo(p1.px, p1.py);
               ctx.strokeStyle =
                 nearSun > 0.35
-                  ? `rgba(255, 245, 200, ${strength * (0.4 + depth * 0.45) * s3Alpha})`
-                  : `rgba(145, 246, 255, ${strength * (0.35 + depth * 0.5) * s3Alpha})`;
-              ctx.lineWidth = 1.4 + depth * 1.8 * strength;
+                  ? `rgba(255, 246, 206, ${strength * (0.48 + depth * 0.46) * s3Alpha})`
+                  : `rgba(150, 248, 255, ${strength * (0.40 + depth * 0.52) * s3Alpha})`;
+              ctx.lineWidth = 1.6 + depth * 2.0 * strength;
               ctx.stroke();
             }
           }
         }
 
         sunGlints.forEach((g) => {
-          const depth = g.row / 19;
-          const yBase = topY + Math.pow(depth, 1.38) * (height * 0.34);
+          const depth = g.row / 15;
+          const yBase = topY + Math.pow(depth, 1.42) * (height - topY + 18);
           const spread = (g.u - 0.62) * width * (0.35 + depth * 0.85);
           const gx = sunX + spread + Math.sin(t * 1.4 + g.phase) * (4 + depth * 10);
           const u = gx / width;
           const gy =
             yBase -
-            (Math.sin(u * 7.5 + fly + g.row * 0.55) * (10 + depth * 18) +
-              Math.cos(u * 13.0 - fly * 0.7 + g.row * 0.8) * (5 + depth * 8));
+            (Math.sin(u * 7.2 + fly + g.row * 0.65) * (7 + depth * 22) +
+              Math.cos(u * 13.5 - fly * 0.75 + g.row * 0.9) * (3.5 + depth * 9));
           const flicker = 0.35 + 0.65 * Math.sin(t * 3.2 + g.phase);
           const centerFalloff = Math.max(0, 1 - Math.abs(spread) / (width * 0.24));
           const alpha = flicker * (0.28 + 0.68 * centerFalloff) * s3Alpha;
