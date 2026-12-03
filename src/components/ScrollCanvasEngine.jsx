@@ -557,6 +557,44 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const emergeFromOcean = 1 - s4In;
         const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
         const flowerTargetY = height * 0.5 + smoothMy * 85;
+        const fAspect = flowerImg.complete && flowerImg.naturalWidth > 0 ? flowerImg.naturalWidth / flowerImg.naturalHeight : 16 / 9;
+        const fTargetH = Math.min(height * 0.90, width * 0.64);
+        const fTargetW = fTargetH * fAspect;
+
+        // Upper-3-petal and lower-3-petal outlines of hero-flower.jpg (strictly left-to-right, zero loops)
+        const topPetalAnchors = [
+          { nx: -0.075, ny: 0.03 },
+          { nx: -0.012, ny: -0.14 },
+          { nx: 0.085, ny: -0.02 },
+          { nx: 0.23, ny: -0.375 },
+          { nx: 0.265, ny: -0.15 },
+          { nx: 0.415, ny: -0.22 },
+        ];
+        const botPetalAnchors = [
+          { nx: -0.06, ny: 0.26 },
+          { nx: 0.05, ny: 0.18 },
+          { nx: 0.125, ny: 0.415 },
+          { nx: 0.19, ny: 0.22 },
+          { nx: 0.36, ny: 0.225 },
+          { nx: 0.405, ny: 0.02 },
+        ];
+        const sampleAnchors = (anchors, u) => {
+          const scaled = u * (anchors.length - 1);
+          const idx = Math.min(anchors.length - 2, Math.floor(scaled));
+          const lt = scaled - idx;
+          const p0 = anchors[Math.max(0, idx - 1)];
+          const p1 = anchors[idx];
+          const p2 = anchors[idx + 1];
+          const p3 = anchors[Math.min(anchors.length - 1, idx + 2)];
+          const lt2 = lt * lt;
+          const lt3 = lt2 * lt;
+          const cr = (a, b, c, d) =>
+            0.5 * (2 * b + (-a + c) * lt + (2 * a - 5 * b + 4 * c - d) * lt2 + (-a + 3 * b - 3 * c + d) * lt3);
+          return {
+            x: flowerTargetX + cr(p0.nx, p1.nx, p2.nx, p3.nx) * fTargetW,
+            y: flowerTargetY + cr(p0.ny, p1.ny, p2.ny, p3.ny) * fTargetH,
+          };
+        };
 
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -564,7 +602,6 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const steps = 110;
         const topPts = [];
         const botPts = [];
-        const maxSpiralR = Math.min(width, height) * 0.30 * (1 - morphToFlower * 0.88);
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const ribX = u * width;
@@ -573,25 +610,24 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
             Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
             smoothMy * 22;
 
-          // Smooth golden-spiral convergence directly into the glowing flower heart (zero pinching)
-          const spiralAng = Math.PI * 0.85 + u * Math.PI * 2.4 - morphToFlower * 1.2;
-          const spiralR = Math.pow(1 - u, 1.15) * maxSpiralR;
-          const targetX = flowerTargetX + Math.cos(spiralAng) * spiralR;
-          const targetY = flowerTargetY + Math.sin(spiralAng) * spiralR * 0.78;
-          const tangAngle = spiralAng + Math.PI * 0.5;
-
-          const x = ribX + (targetX - ribX) * morphToFlower;
-          const centerY = ribY + (targetY - ribY) * morphToFlower;
           const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
           const ribThick = 18 + Math.abs(twist) * 1.15;
-          const spiralThick = (1 - u * 0.65) * 14;
-          const thickness = ribThick + (spiralThick - ribThick) * morphToFlower;
+          const ribTopX = ribX;
+          const ribTopY = ribY - ribThick * 0.5;
+          const ribBotX = ribX;
+          const ribBotY = ribY + ribThick * 0.5;
 
-          const normAngle = -Math.PI * 0.5 + (tangAngle + Math.PI * 0.5 - (-Math.PI * 0.5)) * morphToFlower;
-          const nx = Math.cos(normAngle) * thickness * 0.5;
-          const ny = Math.sin(normAngle) * thickness * 0.5;
-          topPts.push({ x: x + nx, y: centerY + ny });
-          botPts.push({ x: x - nx, y: centerY - ny });
+          const flowerTop = sampleAnchors(topPetalAnchors, u);
+          const flowerBot = sampleAnchors(botPetalAnchors, u);
+
+          topPts.push({
+            x: ribTopX + (flowerTop.x - ribTopX) * morphToFlower,
+            y: ribTopY + (flowerTop.y - ribTopY) * morphToFlower,
+          });
+          botPts.push({
+            x: ribBotX + (flowerBot.x - ribBotX) * morphToFlower,
+            y: ribBotY + (flowerBot.y - ribBotY) * morphToFlower,
+          });
         }
 
         // Filled translucent volumetric silk ribbon
@@ -676,7 +712,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           const breathe = 1 + Math.sin(t * 1.15) * 0.02;
           const flowerAlign = smoothstep(0.78, 0.86, p);
           const flowerToSun = smoothstep(0.86, 0.94, p);
-          const bloomScale = 0.34 + 0.66 * s5In + flowerToSun * 0.28;
+          const bloomScale = 0.94 + 0.06 * s5In + flowerToSun * 0.28;
           const targetH = Math.min(height * 0.90, width * 0.64) * breathe * bloomScale;
           const aspect = flowerImg.naturalWidth / flowerImg.naturalHeight;
           const targetW = targetH * aspect;
