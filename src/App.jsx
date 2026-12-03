@@ -34,6 +34,7 @@ export default function App() {
       const p = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       scrollProgressRef.current = p;
       setScrollProgress(p);
+      ambientAudio.setScrollProgress(p);
     };
 
     const onMouseMove = (e) => {
@@ -43,12 +44,28 @@ export default function App() {
       };
     };
 
+    const startOnFirstGesture = () => {
+      if (!ambientAudio.userMuted && !ambientAudio.isPlaying) {
+        ambientAudio.start();
+        setSoundOn(true);
+      }
+      window.removeEventListener('pointerdown', startOnFirstGesture);
+      window.removeEventListener('wheel', startOnFirstGesture);
+      window.removeEventListener('keydown', startOnFirstGesture);
+    };
+
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('pointerdown', startOnFirstGesture, { passive: true });
+    window.addEventListener('wheel', startOnFirstGesture, { passive: true });
+    window.addEventListener('keydown', startOnFirstGesture, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('pointerdown', startOnFirstGesture);
+      window.removeEventListener('wheel', startOnFirstGesture);
+      window.removeEventListener('keydown', startOnFirstGesture);
       ambientAudio.stop();
     };
   }, []);
