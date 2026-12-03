@@ -416,6 +416,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const rows = 15;
         const cols = 64;
         const fly = (p - 0.30) * 14 + t * 0.7;
+        const oceanToRibbon = smoothstep(0.45, 0.54, p);
 
         for (let r = 0; r < rows; r++) {
           const depth = r / (rows - 1);
@@ -429,25 +430,33 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
             const wave =
               Math.sin(u * 7.2 + fly + r * 0.65) * (7 + depth * 22) +
               Math.cos(u * 13.5 - fly * 0.75 + r * 0.9) * (3.5 + depth * 9);
-            const py = yBase - wave;
+            const oceanY = yBase - wave;
+            const ribbonTargetY =
+              height * (0.58 - u * 0.18) +
+              Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
+              smoothMy * 22;
+            const py = oceanY + (ribbonTargetY - oceanY) * oceanToRibbon;
             rowPts.push({ px, py, wave, u });
             if (c === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           }
 
-          // Opaque/translucent deep-navy wave body so front swells occlude back swells
-          ctx.save();
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.lineTo(width, height);
-          ctx.lineTo(0, height);
-          ctx.closePath();
-          const bodyGrad = ctx.createLinearGradient(0, yBase - 24, 0, Math.min(height, yBase + 95));
-          bodyGrad.addColorStop(0, `rgba(6, 26, 62, ${(0.72 + depth * 0.22) * s3Alpha})`);
-          bodyGrad.addColorStop(0.45, `rgba(3, 12, 34, ${(0.86 + depth * 0.12) * s3Alpha})`);
-          bodyGrad.addColorStop(1, `rgba(1, 5, 16, ${(0.94 * s3Alpha)})`);
-          ctx.fillStyle = bodyGrad;
-          ctx.fill();
-          ctx.restore();
+          // Opaque/translucent deep-navy wave body (dissolves as swells merge into ribbon)
+          if (oceanToRibbon < 0.98) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.lineTo(width, height);
+            ctx.lineTo(0, height);
+            ctx.closePath();
+            const bodyAlpha = 1 - oceanToRibbon;
+            const bodyGrad = ctx.createLinearGradient(0, yBase - 24, 0, Math.min(height, yBase + 95));
+            bodyGrad.addColorStop(0, `rgba(6, 26, 62, ${(0.72 + depth * 0.22) * bodyAlpha * s3Alpha})`);
+            bodyGrad.addColorStop(0.45, `rgba(3, 12, 34, ${(0.86 + depth * 0.12) * bodyAlpha * s3Alpha})`);
+            bodyGrad.addColorStop(1, `rgba(1, 5, 16, ${0.94 * bodyAlpha * s3Alpha})`);
+            ctx.fillStyle = bodyGrad;
+            ctx.fill();
+            ctx.restore();
+          }
 
           // Soft luminous outer rim glow + crisp cyan/gold wave rim
           ctx.beginPath();
@@ -540,41 +549,64 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // SCENE 4 (0.47 -> 0.67): Filled 3D Twisting Silk Ribbon + Shedding Micro-Sparks
       // =========================================================
       const s4In = smoothstep(0.45, 0.52, p);
-      const s4Out = 1 - smoothstep(0.64, 0.72, p);
+      const s4Out = 1 - smoothstep(0.65, 0.72, p);
       const s4Alpha = s4In * s4Out;
       if (s4Alpha > 0.01) {
         const whiteShift = smoothstep(0.54, 0.64, p);
-        const morphToStem = smoothstep(0.55, 0.64, p);
+        const morphToFlower = smoothstep(0.55, 0.66, p);
         const emergeFromOcean = 1 - s4In;
         const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
         const flowerTargetY = height * 0.5 + smoothMy * 85;
+        const petalR = Math.min(height * 0.90, width * 0.64) * 0.31;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
-        const steps = 90;
+        const steps = 110;
         const topPts = [];
         const botPts = [];
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const ribX = u * width;
           const ribY =
-            height * (0.58 - u * 0.18 + emergeFromOcean * 0.12) +
-            Math.sin(u * 4.2 + t * 1.35) * (height * 0.13 * s4In) -
+            height * (0.58 - u * 0.18 + emergeFromOcean * 0.06) +
+            Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
             smoothMy * 22;
 
-          // Target curve: organic glowing stem sweeping from bottom up into Scene 5 flower center
-          const stemX = flowerTargetX - width * 0.055 * (1 - u) + Math.sin(u * Math.PI) * 16;
-          const stemY = height * 0.98 + (flowerTargetY - height * 0.98) * u;
+          // Continuous unbroken shape of whole half-flower: stem (u <= 0.42) + outer petal cup (u > 0.42)
+          let targetX;
+          let targetY;
+          let tangAngle;
+          if (u <= 0.42) {
+            const k = u / 0.42;
+            const stemBaseX = flowerTargetX - width * 0.09;
+            const stemBaseY = height * 0.98;
+            const cupBaseX = flowerTargetX - petalR * 0.08;
+            const cupBaseY = flowerTargetY + petalR * 0.72;
+            targetX = stemBaseX + (cupBaseX - stemBaseX) * k + Math.sin(k * Math.PI) * 14;
+            targetY = stemBaseY + (cupBaseY - stemBaseY) * k;
+            tangAngle = -Math.PI * 0.48;
+          } else {
+            const k = (u - 0.42) / 0.58;
+            // Sweep smoothly around the left half-flower petal silhouette from bottom cup up to top petal tip
+            const ang = Math.PI * 0.54 + k * Math.PI * 1.06;
+            const petalWave = 1 + 0.16 * Math.sin(k * Math.PI * 3);
+            const r = petalR * petalWave * (1 - k * 0.14);
+            targetX = flowerTargetX + Math.cos(ang) * r;
+            targetY = flowerTargetY + Math.sin(ang) * r;
+            tangAngle = ang + Math.PI * 0.5;
+          }
 
-          const x = ribX + (stemX - ribX) * morphToStem;
-          const centerY = ribY + (stemY - ribY) * morphToStem;
+          const x = ribX + (targetX - ribX) * morphToFlower;
+          const centerY = ribY + (targetY - ribY) * morphToFlower;
           const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
           const ribThick = 18 + Math.abs(twist) * 1.15;
-          const stemThick = 3.5 + (1 - u) * 7.5;
-          const thickness = ribThick + (stemThick - ribThick) * morphToStem;
+          const flowerThick = u <= 0.42 ? 4 + (1 - u / 0.42) * 6 : 6 + Math.sin(((u - 0.42) / 0.58) * Math.PI) * 10;
+          const thickness = ribThick + (flowerThick - ribThick) * morphToFlower;
 
-          const nx = -morphToStem * 0.5 * thickness;
-          const ny = -(1 - morphToStem) * 0.5 * thickness;
+          // Smoothly orient cross-section normal to curve as ribbon forms the half-flower
+          const normAngle = -Math.PI * 0.5 + (tangAngle + Math.PI * 0.5 - (-Math.PI * 0.5)) * morphToFlower;
+          const nx = Math.cos(normAngle) * thickness * 0.5;
+          const ny = Math.sin(normAngle) * thickness * 0.5;
           topPts.push({ x: x + nx, y: centerY + ny });
           botPts.push({ x: x - nx, y: centerY - ny });
         }
@@ -608,17 +640,16 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         drawRim(topPts, 0.85, 2.2 + whiteShift * 1.4);
         drawRim(botPts, 0.58, 1.5 + whiteShift * 1.0);
 
-        // Blooming bud halo at the ribbon-stem tip as it hands off to Scene 5's flower
-        if (morphToStem > 0.12) {
-          const tip = topPts[steps];
-          const budR = 32 + morphToStem * 88;
-          const budGrad = ctx.createRadialGradient(tip.x, tip.y, 2, tip.x, tip.y, budR);
-          budGrad.addColorStop(0, `rgba(255, 255, 255, ${0.72 * morphToStem * s4Alpha})`);
-          budGrad.addColorStop(0.42, `rgba(120, 235, 255, ${0.38 * morphToStem * s4Alpha})`);
+        // Blooming bud halo at the flower center as the ribbon forms the half-flower silhouette
+        if (morphToFlower > 0.12) {
+          const budR = 36 + morphToFlower * 105;
+          const budGrad = ctx.createRadialGradient(flowerTargetX, flowerTargetY, 2, flowerTargetX, flowerTargetY, budR);
+          budGrad.addColorStop(0, `rgba(255, 255, 255, ${0.68 * morphToFlower * s4Alpha})`);
+          budGrad.addColorStop(0.42, `rgba(120, 235, 255, ${0.34 * morphToFlower * s4Alpha})`);
           budGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = budGrad;
           ctx.beginPath();
-          ctx.arc(tip.x, tip.y, budR, 0, Math.PI * 2);
+          ctx.arc(flowerTargetX, flowerTargetY, budR, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -701,26 +732,35 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           // Outside box: pure bright glowing white
           drawTransformedFlower('grayscale(1) brightness(3.4) contrast(1.4)', 1.0);
 
+          const flowerToGold = smoothstep(0.78, 0.90, p);
+
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
+          const bloomR = targetH * (0.52 + flowerToGold * 0.55);
           const whiteBloom = ctx.createRadialGradient(
             flowerCenterX,
             flowerCenterY,
             10,
             flowerCenterX,
             flowerCenterY,
-            targetH * 0.52
+            bloomR
           );
-          whiteBloom.addColorStop(0, `rgba(255, 255, 255, ${0.38 * s5Alpha})`);
-          whiteBloom.addColorStop(0.45, `rgba(225, 245, 255, ${0.15 * s5Alpha})`);
+          whiteBloom.addColorStop(
+            0,
+            `rgba(255, ${Math.round(255 - flowerToGold * 10)}, ${Math.round(255 - flowerToGold * 55)}, ${(0.38 + flowerToGold * 0.44) * s5Alpha})`
+          );
+          whiteBloom.addColorStop(
+            0.45,
+            `rgba(${Math.round(225 + flowerToGold * 30)}, ${Math.round(245 - flowerToGold * 48)}, ${Math.round(255 - flowerToGold * 130)}, ${(0.15 + flowerToGold * 0.28) * s5Alpha})`
+          );
           whiteBloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = whiteBloom;
           ctx.beginPath();
-          ctx.arc(flowerCenterX, flowerCenterY, targetH * 0.52, 0, Math.PI * 2);
+          ctx.arc(flowerCenterX, flowerCenterY, bloomR, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
-          // Inside box: vivid electric-blue & cyan colored flower
+          // Inside box: vivid electric-blue & cyan shifting slowly into warm golden amber
           ctx.save();
           ctx.beginPath();
           ctx.rect(boxX, boxY, boxW, boxH);
@@ -740,20 +780,32 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
             flowerCenterY,
             boxW * 0.85
           );
-          innerColor.addColorStop(0, `rgba(0, 225, 255, ${0.95 * s5Alpha})`);
-          innerColor.addColorStop(0.6, `rgba(0, 102, 255, ${0.85 * s5Alpha})`);
-          innerColor.addColorStop(1, `rgba(56, 189, 248, ${0.65 * s5Alpha})`);
+          innerColor.addColorStop(
+            0,
+            `rgba(${Math.round(0 + flowerToGold * 255)}, ${Math.round(225 + flowerToGold * 15)}, ${Math.round(255 - flowerToGold * 90)}, ${0.95 * s5Alpha})`
+          );
+          innerColor.addColorStop(
+            0.6,
+            `rgba(${Math.round(0 + flowerToGold * 255)}, ${Math.round(102 + flowerToGold * 78)}, ${Math.round(255 - flowerToGold * 185)}, ${0.85 * s5Alpha})`
+          );
+          innerColor.addColorStop(
+            1,
+            `rgba(${Math.round(56 + flowerToGold * 165)}, ${Math.round(189 - flowerToGold * 64)}, ${Math.round(248 - flowerToGold * 200)}, ${0.65 * s5Alpha})`
+          );
           ctx.fillStyle = innerColor;
           ctx.fillRect(boxX, boxY, boxW, boxH);
           ctx.restore();
 
-          // Soft fading box border glow (no harsh cyber lines)
-          ctx.save();
-          ctx.globalAlpha = s5Alpha;
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(boxX, boxY, boxW, boxH);
-          ctx.restore();
+          // Soft fading box border glow (fades in smoothly after ribbon morph & fades out before sunbeam)
+          const boxLineAlpha = s5Alpha * smoothstep(0.65, 0.72, p) * (1 - flowerToGold);
+          if (boxLineAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = boxLineAlpha;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(boxX, boxY, boxW, boxH);
+            ctx.restore();
+          }
         }
       }
 
@@ -763,14 +815,22 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       const s6Alpha = smoothstep(0.82, 0.91, p);
       if (s6Alpha > 0.01) {
         const beamPulse = 0.90 + 0.10 * Math.sin(t * 0.85);
+        const beamFromFlower = 1 - smoothstep(0.82, 0.94, p);
         const driftX = Math.sin(t * 0.45) * 18 - smoothMx * 26;
         const driftY = Math.cos(t * 0.38) * 12 - smoothMy * 16;
+        const flowerOriginX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
+        const flowerOriginY = height * 0.5 + smoothMy * 85;
+        const originX = width * 0.92 + (flowerOriginX - width * 0.92) * beamFromFlower;
+        const originY = height * 0.16 + (flowerOriginY - height * 0.16) * beamFromFlower;
 
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
         ctx.save();
-        ctx.translate(width * 0.62 + driftX, height * 0.44 + driftY);
+        ctx.translate(
+          width * 0.62 + (flowerOriginX - width * 0.62) * beamFromFlower + driftX,
+          height * 0.44 + (flowerOriginY - height * 0.44) * beamFromFlower + driftY
+        );
         ctx.rotate(-0.46);
         const shaftW = Math.max(width, height) * 1.15;
         const shaftH = Math.min(width, height) * 0.34;
@@ -788,11 +848,11 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.restore();
 
         const sunOrigin = ctx.createRadialGradient(
-          width * 0.92,
-          height * 0.16,
+          originX,
+          originY,
           10,
-          width * 0.92,
-          height * 0.16,
+          originX,
+          originY,
           Math.max(width, height) * 0.52
         );
         sunOrigin.addColorStop(0, `rgba(255, 250, 235, ${0.72 * beamPulse * s6Alpha})`);
