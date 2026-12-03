@@ -134,9 +134,17 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       const s2Out = 1 - smoothstep(0.28, 0.37, p);
       const s2Alpha = s2In * s2Out;
       if (s2Alpha > 0.01) {
-        const cx = width * 0.5 - smoothMx * 22;
-        const cy = height * 0.5 - smoothMy * 16;
-        const zoomScale = 0.42 + smoothstep(0.09, 0.36, p) * 1.15;
+        const venusToSun = smoothstep(0.27, 0.36, p);
+        const sunTargetX = width * 0.62 - smoothMx * 22;
+        const sunTargetY = height * 0.49 - smoothMy * 14;
+        const baseCx = width * 0.5 - smoothMx * 22;
+        const baseCy = height * 0.5 - smoothMy * 16;
+        const cx = baseCx + (sunTargetX - baseCx) * venusToSun;
+        const cy = baseCy + (sunTargetY - baseCy) * venusToSun;
+
+        const baseZoom = 0.42 + smoothstep(0.09, 0.28, p) * 0.78;
+        const targetSunZoom = (Math.min(width, height) * 0.055) / Math.max(1, Math.min(width, height) * 0.34);
+        const zoomScale = baseZoom + (targetSunZoom - baseZoom) * venusToSun;
         const planetR = Math.min(width, height) * 0.34 * zoomScale;
         const flameFlicker = 0.94 + 0.06 * Math.sin(t * 2.4);
 
@@ -341,9 +349,10 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
-        const topY = height * 0.62 - smoothMy * 14;
+        const horizonShift = (1 - s3In) * height * 0.22 + (1 - s3Out) * height * 0.16;
+        const topY = height * 0.62 - smoothMy * 14 + horizonShift;
         const sunX = width * 0.62 - smoothMx * 22;
-        const sunY = topY - height * 0.13 - smoothMy * 10;
+        const sunY = height * 0.49 - smoothMy * 14 - (1 - s3Out) * height * 0.08;
 
         // Atmospheric sky & sun halo
         const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, Math.max(width, height) * 0.52);
@@ -535,6 +544,10 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       const s4Alpha = s4In * s4Out;
       if (s4Alpha > 0.01) {
         const whiteShift = smoothstep(0.56, 0.65, p);
+        const morphToStem = smoothstep(0.57, 0.68, p);
+        const emergeFromOcean = 1 - s4In;
+        const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
+        const flowerTargetY = height * 0.5 + smoothMy * 85;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
@@ -543,15 +556,27 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const botPts = [];
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
-          const x = u * width;
-          const centerY =
-            height * (0.58 - u * 0.18) +
-            Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
+          const ribX = u * width;
+          const ribY =
+            height * (0.58 - u * 0.18 + emergeFromOcean * 0.12) +
+            Math.sin(u * 4.2 + t * 1.35) * (height * 0.13 * s4In) -
             smoothMy * 22;
+
+          // Target curve: organic glowing stem sweeping from bottom up into Scene 5 flower center
+          const stemX = flowerTargetX - width * 0.055 * (1 - u) + Math.sin(u * Math.PI) * 16;
+          const stemY = height * 0.98 + (flowerTargetY - height * 0.98) * u;
+
+          const x = ribX + (stemX - ribX) * morphToStem;
+          const centerY = ribY + (stemY - ribY) * morphToStem;
           const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
-          const thickness = 18 + Math.abs(twist) * 1.15;
-          topPts.push({ x, y: centerY - thickness * 0.5 });
-          botPts.push({ x, y: centerY + thickness * 0.5 });
+          const ribThick = 18 + Math.abs(twist) * 1.15;
+          const stemThick = 3.5 + (1 - u) * 7.5;
+          const thickness = ribThick + (stemThick - ribThick) * morphToStem;
+
+          const nx = -morphToStem * 0.5 * thickness;
+          const ny = -(1 - morphToStem) * 0.5 * thickness;
+          topPts.push({ x: x + nx, y: centerY + ny });
+          botPts.push({ x: x - nx, y: centerY - ny });
         }
 
         // Filled translucent volumetric silk ribbon
@@ -582,6 +607,20 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         };
         drawRim(topPts, 0.85, 2.2 + whiteShift * 1.4);
         drawRim(botPts, 0.58, 1.5 + whiteShift * 1.0);
+
+        // Blooming bud halo at the ribbon-stem tip as it hands off to Scene 5's flower
+        if (morphToStem > 0.12) {
+          const tip = topPts[steps];
+          const budR = 32 + morphToStem * 88;
+          const budGrad = ctx.createRadialGradient(tip.x, tip.y, 2, tip.x, tip.y, budR);
+          budGrad.addColorStop(0, `rgba(255, 255, 255, ${0.72 * morphToStem * s4Alpha})`);
+          budGrad.addColorStop(0.42, `rgba(120, 235, 255, ${0.38 * morphToStem * s4Alpha})`);
+          budGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = budGrad;
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, budR, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Glowing cyan and white micro-sparks shedding off the ribbon crest
         for (let s = 0; s < 26; s++) {
@@ -620,13 +659,15 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
 
         if (flowerImg.complete && flowerImg.naturalWidth > 0) {
           const breathe = 1 + Math.sin(t * 1.15) * 0.02;
-          const targetH = Math.min(height * 0.90, width * 0.64) * breathe;
+          const flowerToSun = smoothstep(0.81, 0.90, p);
+          const bloomScale = 0.62 + 0.38 * s5In + flowerToSun * 0.32;
+          const targetH = Math.min(height * 0.90, width * 0.64) * breathe * bloomScale;
           const aspect = flowerImg.naturalWidth / flowerImg.naturalHeight;
           const targetW = targetH * aspect;
 
           const cursorMoveX = smoothMx * 110;
           const cursorMoveY = smoothMy * 85;
-          const cursorRot = smoothMx * 0.12 + smoothMy * 0.05;
+          const cursorRot = smoothMx * 0.12 + smoothMy * 0.05 - flowerToSun * 0.46;
           // 3D perspective foreshortening tilt
           const tiltScaleX = 1 - Math.abs(smoothMx) * 0.07;
           const tiltScaleY = 1 - Math.abs(smoothMy) * 0.05;
