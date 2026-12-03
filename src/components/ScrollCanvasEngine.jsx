@@ -716,8 +716,8 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
 
           const cursorMoveX = smoothMx * 110;
           const cursorMoveY = smoothMy * 85;
-          // Align the flower's diagonal axis (-0.53 rad) cleanly to Scene 6's -0.46 rad light line before fading
-          const cursorRot = (smoothMx * 0.12 + smoothMy * 0.05) * (1 - flowerAlign) + 0.07 * flowerAlign;
+          // Rotate flower cleanly so its cup/stamen axis is 90° perpendicular to Scene 6's -0.46 rad light beam
+          const cursorRot = (smoothMx * 0.12 + smoothMy * 0.05) * (1 - flowerAlign) + 0.34 * flowerAlign;
           // 3D perspective foreshortening tilt
           const tiltScaleX = 1 - Math.abs(smoothMx) * 0.07;
           const tiltScaleY = 1 - Math.abs(smoothMy) * 0.05;
