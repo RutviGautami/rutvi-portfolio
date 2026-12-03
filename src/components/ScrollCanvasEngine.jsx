@@ -553,41 +553,10 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       const s4Alpha = s4In * s4Out;
       if (s4Alpha > 0.01) {
         const whiteShift = smoothstep(0.54, 0.64, p);
-        const morphToFlower = smoothstep(0.55, 0.66, p);
+        const morphToFlower = smoothstep(0.55, 0.67, p);
         const emergeFromOcean = 1 - s4In;
         const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
         const flowerTargetY = height * 0.5 + smoothMy * 85;
-        const fAspect = flowerImg.complete && flowerImg.naturalWidth > 0 ? flowerImg.naturalWidth / flowerImg.naturalHeight : 16 / 9;
-        const fTargetH = Math.min(height * 0.90, width * 0.64);
-        const fTargetW = fTargetH * fAspect;
-
-        // Exact normalized (nx, ny) contour of the left-half petals of hero-flower.jpg
-        const flowerAnchors = [
-          { nx: -0.02, ny: 0.48 },
-          { nx: 0.125, ny: 0.415 },
-          { nx: 0.065, ny: 0.22 },
-          { nx: -0.055, ny: 0.265 },
-          { nx: 0.095, ny: 0.11 },
-          { nx: -0.012, ny: -0.14 },
-          { nx: 0.23, ny: -0.375 },
-        ];
-        const sampleFlowerContour = (u) => {
-          const scaled = u * (flowerAnchors.length - 1);
-          const idx = Math.min(flowerAnchors.length - 2, Math.floor(scaled));
-          const lt = scaled - idx;
-          const p0 = flowerAnchors[Math.max(0, idx - 1)];
-          const p1 = flowerAnchors[idx];
-          const p2 = flowerAnchors[idx + 1];
-          const p3 = flowerAnchors[Math.min(flowerAnchors.length - 1, idx + 2)];
-          const lt2 = lt * lt;
-          const lt3 = lt2 * lt;
-          const cr = (a, b, c, d) =>
-            0.5 * (2 * b + (-a + c) * lt + (2 * a - 5 * b + 4 * c - d) * lt2 + (-a + 3 * b - 3 * c + d) * lt3);
-          return {
-            x: flowerTargetX + cr(p0.nx, p1.nx, p2.nx, p3.nx) * fTargetW,
-            y: flowerTargetY + cr(p0.ny, p1.ny, p2.ny, p3.ny) * fTargetH,
-          };
-        };
 
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -595,10 +564,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const steps = 110;
         const topPts = [];
         const botPts = [];
-        const contourPts = [];
-        for (let i = 0; i <= steps; i++) {
-          contourPts.push(sampleFlowerContour(i / steps));
-        }
+        const maxSpiralR = Math.min(width, height) * 0.30 * (1 - morphToFlower * 0.88);
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const ribX = u * width;
@@ -607,19 +573,20 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
             Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
             smoothMy * 22;
 
-          const targetPt = contourPts[i];
-          const prevPt = contourPts[Math.max(0, i - 1)];
-          const nextPt = contourPts[Math.min(steps, i + 1)];
-          const tangAngle = Math.atan2(nextPt.y - prevPt.y, nextPt.x - prevPt.x);
+          // Smooth golden-spiral convergence directly into the glowing flower heart (zero pinching)
+          const spiralAng = Math.PI * 0.85 + u * Math.PI * 2.4 - morphToFlower * 1.2;
+          const spiralR = Math.pow(1 - u, 1.15) * maxSpiralR;
+          const targetX = flowerTargetX + Math.cos(spiralAng) * spiralR;
+          const targetY = flowerTargetY + Math.sin(spiralAng) * spiralR * 0.78;
+          const tangAngle = spiralAng + Math.PI * 0.5;
 
-          const x = ribX + (targetPt.x - ribX) * morphToFlower;
-          const centerY = ribY + (targetPt.y - ribY) * morphToFlower;
+          const x = ribX + (targetX - ribX) * morphToFlower;
+          const centerY = ribY + (targetY - ribY) * morphToFlower;
           const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
           const ribThick = 18 + Math.abs(twist) * 1.15;
-          const flowerThick = 4.5 + Math.sin(u * Math.PI * 3) * 3.5 + (1 - u) * 3.0;
-          const thickness = ribThick + (flowerThick - ribThick) * morphToFlower;
+          const spiralThick = (1 - u * 0.65) * 14;
+          const thickness = ribThick + (spiralThick - ribThick) * morphToFlower;
 
-          // Smoothly orient cross-section normal to the exact petal contour
           const normAngle = -Math.PI * 0.5 + (tangAngle + Math.PI * 0.5 - (-Math.PI * 0.5)) * morphToFlower;
           const nx = Math.cos(normAngle) * thickness * 0.5;
           const ny = Math.sin(normAngle) * thickness * 0.5;
@@ -709,7 +676,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           const breathe = 1 + Math.sin(t * 1.15) * 0.02;
           const flowerAlign = smoothstep(0.78, 0.86, p);
           const flowerToSun = smoothstep(0.86, 0.94, p);
-          const bloomScale = 0.72 + 0.28 * s5In + flowerToSun * 0.28;
+          const bloomScale = 0.34 + 0.66 * s5In + flowerToSun * 0.28;
           const targetH = Math.min(height * 0.90, width * 0.64) * breathe * bloomScale;
           const aspect = flowerImg.naturalWidth / flowerImg.naturalHeight;
           const targetW = targetH * aspect;
@@ -725,7 +692,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
           const baseCenterX = width > 768 ? width * 0.67 : width * 0.5;
           const baseCenterY = height * 0.5;
           const flowerCenterX = baseCenterX + cursorMoveX;
-          const flowerCenterY = baseCenterY + cursorMoveY;
+          const flowerCenterY = baseCenterY + cursorMoveY + flowerAlign * height * 0.08;
 
           const startSize = Math.min(270, width * 0.32);
           const boxExpand = smoothstep(0.75, 0.87, p);
@@ -838,7 +805,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const driftX = Math.sin(t * 0.45) * 18 - smoothMx * 26;
         const driftY = Math.cos(t * 0.38) * 12 - smoothMy * 16;
         const flowerOriginX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
-        const flowerOriginY = height * 0.5 + smoothMy * 85;
+        const flowerOriginY = height * 0.58 + smoothMy * 85;
         const originX = width * 0.92 + (flowerOriginX - width * 0.92) * beamFromFlower;
         const originY = height * 0.16 + (flowerOriginY - height * 0.16) * beamFromFlower;
 
