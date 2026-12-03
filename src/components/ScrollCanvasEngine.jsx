@@ -557,13 +557,48 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         const emergeFromOcean = 1 - s4In;
         const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
         const flowerTargetY = height * 0.5 + smoothMy * 85;
-        const petalR = Math.min(height * 0.90, width * 0.64) * 0.31;
+        const fAspect = flowerImg.complete && flowerImg.naturalWidth > 0 ? flowerImg.naturalWidth / flowerImg.naturalHeight : 16 / 9;
+        const fTargetH = Math.min(height * 0.90, width * 0.64);
+        const fTargetW = fTargetH * fAspect;
+
+        // Exact normalized (nx, ny) contour of the left-half petals of hero-flower.jpg
+        const flowerAnchors = [
+          { nx: -0.02, ny: 0.48 },
+          { nx: 0.125, ny: 0.415 },
+          { nx: 0.065, ny: 0.22 },
+          { nx: -0.055, ny: 0.265 },
+          { nx: 0.095, ny: 0.11 },
+          { nx: -0.012, ny: -0.14 },
+          { nx: 0.23, ny: -0.375 },
+        ];
+        const sampleFlowerContour = (u) => {
+          const scaled = u * (flowerAnchors.length - 1);
+          const idx = Math.min(flowerAnchors.length - 2, Math.floor(scaled));
+          const lt = scaled - idx;
+          const p0 = flowerAnchors[Math.max(0, idx - 1)];
+          const p1 = flowerAnchors[idx];
+          const p2 = flowerAnchors[idx + 1];
+          const p3 = flowerAnchors[Math.min(flowerAnchors.length - 1, idx + 2)];
+          const lt2 = lt * lt;
+          const lt3 = lt2 * lt;
+          const cr = (a, b, c, d) =>
+            0.5 * (2 * b + (-a + c) * lt + (2 * a - 5 * b + 4 * c - d) * lt2 + (-a + 3 * b - 3 * c + d) * lt3);
+          return {
+            x: flowerTargetX + cr(p0.nx, p1.nx, p2.nx, p3.nx) * fTargetW,
+            y: flowerTargetY + cr(p0.ny, p1.ny, p2.ny, p3.ny) * fTargetH,
+          };
+        };
+
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
         const steps = 110;
         const topPts = [];
         const botPts = [];
+        const contourPts = [];
+        for (let i = 0; i <= steps; i++) {
+          contourPts.push(sampleFlowerContour(i / steps));
+        }
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const ribX = u * width;
@@ -572,38 +607,19 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
             Math.sin(u * 4.2 + t * 1.35) * (height * 0.13) -
             smoothMy * 22;
 
-          // Continuous unbroken shape of whole half-flower: stem (u <= 0.42) + outer petal cup (u > 0.42)
-          let targetX;
-          let targetY;
-          let tangAngle;
-          if (u <= 0.42) {
-            const k = u / 0.42;
-            const stemBaseX = flowerTargetX - width * 0.09;
-            const stemBaseY = height * 0.98;
-            const cupBaseX = flowerTargetX - petalR * 0.08;
-            const cupBaseY = flowerTargetY + petalR * 0.72;
-            targetX = stemBaseX + (cupBaseX - stemBaseX) * k + Math.sin(k * Math.PI) * 14;
-            targetY = stemBaseY + (cupBaseY - stemBaseY) * k;
-            tangAngle = -Math.PI * 0.48;
-          } else {
-            const k = (u - 0.42) / 0.58;
-            // Sweep smoothly around the left half-flower petal silhouette from bottom cup up to top petal tip
-            const ang = Math.PI * 0.54 + k * Math.PI * 1.06;
-            const petalWave = 1 + 0.16 * Math.sin(k * Math.PI * 3);
-            const r = petalR * petalWave * (1 - k * 0.14);
-            targetX = flowerTargetX + Math.cos(ang) * r;
-            targetY = flowerTargetY + Math.sin(ang) * r;
-            tangAngle = ang + Math.PI * 0.5;
-          }
+          const targetPt = contourPts[i];
+          const prevPt = contourPts[Math.max(0, i - 1)];
+          const nextPt = contourPts[Math.min(steps, i + 1)];
+          const tangAngle = Math.atan2(nextPt.y - prevPt.y, nextPt.x - prevPt.x);
 
-          const x = ribX + (targetX - ribX) * morphToFlower;
-          const centerY = ribY + (targetY - ribY) * morphToFlower;
+          const x = ribX + (targetPt.x - ribX) * morphToFlower;
+          const centerY = ribY + (targetPt.y - ribY) * morphToFlower;
           const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
           const ribThick = 18 + Math.abs(twist) * 1.15;
-          const flowerThick = u <= 0.42 ? 4 + (1 - u / 0.42) * 6 : 6 + Math.sin(((u - 0.42) / 0.58) * Math.PI) * 10;
+          const flowerThick = 4.5 + Math.sin(u * Math.PI * 3) * 3.5 + (1 - u) * 3.0;
           const thickness = ribThick + (flowerThick - ribThick) * morphToFlower;
 
-          // Smoothly orient cross-section normal to curve as ribbon forms the half-flower
+          // Smoothly orient cross-section normal to the exact petal contour
           const normAngle = -Math.PI * 0.5 + (tangAngle + Math.PI * 0.5 - (-Math.PI * 0.5)) * morphToFlower;
           const nx = Math.cos(normAngle) * thickness * 0.5;
           const ny = Math.sin(normAngle) * thickness * 0.5;
@@ -671,7 +687,8 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // SCENE 5 (0.63 -> 0.87): 3D Flower Hero (White Outside / Electric-Blue Inside Box)
       // =========================================================
       const s5In = smoothstep(0.61, 0.69, p);
-      const s5Out = 1 - smoothstep(0.84, 0.92, p);
+      // Hold flower at full opacity until AFTER it aligns parallel to Scene 6's light line (p = 0.87)
+      const s5Out = 1 - smoothstep(0.87, 0.94, p);
       const s5Alpha = s5In * s5Out;
       if (s5Alpha > 0.01) {
         ctx.save();
@@ -690,15 +707,17 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
 
         if (flowerImg.complete && flowerImg.naturalWidth > 0) {
           const breathe = 1 + Math.sin(t * 1.15) * 0.02;
-          const flowerToSun = smoothstep(0.81, 0.90, p);
-          const bloomScale = 0.62 + 0.38 * s5In + flowerToSun * 0.32;
+          const flowerAlign = smoothstep(0.78, 0.86, p);
+          const flowerToSun = smoothstep(0.86, 0.94, p);
+          const bloomScale = 0.72 + 0.28 * s5In + flowerToSun * 0.28;
           const targetH = Math.min(height * 0.90, width * 0.64) * breathe * bloomScale;
           const aspect = flowerImg.naturalWidth / flowerImg.naturalHeight;
           const targetW = targetH * aspect;
 
           const cursorMoveX = smoothMx * 110;
           const cursorMoveY = smoothMy * 85;
-          const cursorRot = smoothMx * 0.12 + smoothMy * 0.05 - flowerToSun * 0.46;
+          // Align the flower's diagonal axis (-0.53 rad) cleanly to Scene 6's -0.46 rad light line before fading
+          const cursorRot = (smoothMx * 0.12 + smoothMy * 0.05) * (1 - flowerAlign) + 0.07 * flowerAlign;
           // 3D perspective foreshortening tilt
           const tiltScaleX = 1 - Math.abs(smoothMx) * 0.07;
           const tiltScaleY = 1 - Math.abs(smoothMy) * 0.05;
