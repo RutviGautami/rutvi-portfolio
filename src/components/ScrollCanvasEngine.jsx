@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smoothstep = (edge0, edge1, x) => {
   const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 };
 
 export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
@@ -131,10 +131,10 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // SCENE 2 (0.09 -> 0.36): Planet Venus Emerging Behind Shattering Gate
       // =========================================================
       const s2In = smoothstep(0.09, 0.21, p);
-      const s2Out = 1 - smoothstep(0.28, 0.37, p);
+      const s2Out = 1 - smoothstep(0.31, 0.39, p);
       const s2Alpha = s2In * s2Out;
       if (s2Alpha > 0.01) {
-        const venusToSun = smoothstep(0.27, 0.36, p);
+        const venusToSun = smoothstep(0.26, 0.35, p);
         const sunTargetX = width * 0.62 - smoothMx * 22;
         const sunTargetY = height * 0.49 - smoothMy * 14;
         const baseCx = width * 0.5 - smoothMx * 22;
@@ -342,17 +342,17 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // =========================================================
       // SCENE 3 (0.31 -> 0.51): Cinematic 3D Ocean Surface + Golden Sun Reflection
       // =========================================================
-      const s3In = smoothstep(0.30, 0.38, p);
-      const s3Out = 1 - smoothstep(0.45, 0.53, p);
+      const s3In = smoothstep(0.29, 0.36, p);
+      const s3Out = 1 - smoothstep(0.47, 0.55, p);
       const s3Alpha = s3In * s3Out;
       if (s3Alpha > 0.01) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
-        const horizonShift = (1 - s3In) * height * 0.22 + (1 - s3Out) * height * 0.16;
+        const horizonShift = (1 - s3In) * height * 0.14;
         const topY = height * 0.62 - smoothMy * 14 + horizonShift;
         const sunX = width * 0.62 - smoothMx * 22;
-        const sunY = height * 0.49 - smoothMy * 14 - (1 - s3Out) * height * 0.08;
+        const sunY = height * 0.49 - smoothMy * 14 - (1 - s3Out) * height * 0.06;
 
         // Atmospheric sky & sun halo
         const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, Math.max(width, height) * 0.52);
@@ -539,12 +539,12 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // =========================================================
       // SCENE 4 (0.47 -> 0.67): Filled 3D Twisting Silk Ribbon + Shedding Micro-Sparks
       // =========================================================
-      const s4In = smoothstep(0.46, 0.54, p);
-      const s4Out = 1 - smoothstep(0.61, 0.69, p);
+      const s4In = smoothstep(0.45, 0.52, p);
+      const s4Out = 1 - smoothstep(0.64, 0.72, p);
       const s4Alpha = s4In * s4Out;
       if (s4Alpha > 0.01) {
-        const whiteShift = smoothstep(0.56, 0.65, p);
-        const morphToStem = smoothstep(0.57, 0.68, p);
+        const whiteShift = smoothstep(0.54, 0.64, p);
+        const morphToStem = smoothstep(0.55, 0.64, p);
         const emergeFromOcean = 1 - s4In;
         const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
         const flowerTargetY = height * 0.5 + smoothMy * 85;
@@ -639,8 +639,8 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // =========================================================
       // SCENE 5 (0.63 -> 0.87): 3D Flower Hero (White Outside / Electric-Blue Inside Box)
       // =========================================================
-      const s5In = smoothstep(0.62, 0.70, p);
-      const s5Out = 1 - smoothstep(0.82, 0.90, p);
+      const s5In = smoothstep(0.61, 0.69, p);
+      const s5Out = 1 - smoothstep(0.84, 0.92, p);
       const s5Alpha = s5In * s5Out;
       if (s5Alpha > 0.01) {
         ctx.save();
@@ -760,7 +760,7 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       // =========================================================
       // SCENE 6 (0.85 -> 1.00): Cinematic Volumetric Golden Sunbeam Finale
       // =========================================================
-      const s6Alpha = smoothstep(0.84, 0.94, p);
+      const s6Alpha = smoothstep(0.82, 0.91, p);
       if (s6Alpha > 0.01) {
         const beamPulse = 0.90 + 0.10 * Math.sin(t * 0.85);
         const driftX = Math.sin(t * 0.45) * 18 - smoothMx * 26;
