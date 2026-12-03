@@ -553,48 +553,14 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
       const s4Alpha = s4In * s4Out;
       if (s4Alpha > 0.01) {
         const whiteShift = smoothstep(0.54, 0.64, p);
-        const morphToFlower = smoothstep(0.55, 0.67, p);
+        const morphToBox = smoothstep(0.55, 0.67, p);
         const emergeFromOcean = 1 - s4In;
-        const flowerTargetX = (width > 768 ? width * 0.67 : width * 0.5) + smoothMx * 110;
-        const flowerTargetY = height * 0.5 + smoothMy * 85;
-        const fAspect = flowerImg.complete && flowerImg.naturalWidth > 0 ? flowerImg.naturalWidth / flowerImg.naturalHeight : 16 / 9;
-        const fTargetH = Math.min(height * 0.90, width * 0.64);
-        const fTargetW = fTargetH * fAspect;
-
-        // Upper-3-petal and lower-3-petal outlines of hero-flower.jpg (strictly left-to-right, zero loops)
-        const topPetalAnchors = [
-          { nx: -0.075, ny: 0.03 },
-          { nx: -0.012, ny: -0.14 },
-          { nx: 0.085, ny: -0.02 },
-          { nx: 0.23, ny: -0.375 },
-          { nx: 0.265, ny: -0.15 },
-          { nx: 0.415, ny: -0.22 },
-        ];
-        const botPetalAnchors = [
-          { nx: -0.06, ny: 0.26 },
-          { nx: 0.05, ny: 0.18 },
-          { nx: 0.125, ny: 0.415 },
-          { nx: 0.19, ny: 0.22 },
-          { nx: 0.36, ny: 0.225 },
-          { nx: 0.405, ny: 0.02 },
-        ];
-        const sampleAnchors = (anchors, u) => {
-          const scaled = u * (anchors.length - 1);
-          const idx = Math.min(anchors.length - 2, Math.floor(scaled));
-          const lt = scaled - idx;
-          const p0 = anchors[Math.max(0, idx - 1)];
-          const p1 = anchors[idx];
-          const p2 = anchors[idx + 1];
-          const p3 = anchors[Math.min(anchors.length - 1, idx + 2)];
-          const lt2 = lt * lt;
-          const lt3 = lt2 * lt;
-          const cr = (a, b, c, d) =>
-            0.5 * (2 * b + (-a + c) * lt + (2 * a - 5 * b + 4 * c - d) * lt2 + (-a + 3 * b - 3 * c + d) * lt3);
-          return {
-            x: flowerTargetX + cr(p0.nx, p1.nx, p2.nx, p3.nx) * fTargetW,
-            y: flowerTargetY + cr(p0.ny, p1.ny, p2.ny, p3.ny) * fTargetH,
-          };
-        };
+        const baseCenterX = width > 768 ? width * 0.67 : width * 0.5;
+        const baseCenterY = height * 0.5;
+        const startSize = Math.min(270, width * 0.32);
+        const boxLeft = baseCenterX - startSize * 0.5;
+        const boxTop = baseCenterY - startSize * 0.5;
+        const boxBottom = baseCenterY + startSize * 0.5;
 
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -612,21 +578,19 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
 
           const twist = Math.sin(u * 5.5 - t * 1.8) * (24 + whiteShift * 18);
           const ribThick = 18 + Math.abs(twist) * 1.15;
-          const ribTopX = ribX;
           const ribTopY = ribY - ribThick * 0.5;
-          const ribBotX = ribX;
           const ribBotY = ribY + ribThick * 0.5;
 
-          const flowerTop = sampleAnchors(topPetalAnchors, u);
-          const flowerBot = sampleAnchors(botPetalAnchors, u);
+          const targetX = boxLeft + u * startSize;
+          const x = ribX + (targetX - ribX) * morphToBox;
 
           topPts.push({
-            x: ribTopX + (flowerTop.x - ribTopX) * morphToFlower,
-            y: ribTopY + (flowerTop.y - ribTopY) * morphToFlower,
+            x,
+            y: ribTopY + (boxTop - ribTopY) * morphToBox,
           });
           botPts.push({
-            x: ribBotX + (flowerBot.x - ribBotX) * morphToFlower,
-            y: ribBotY + (flowerBot.y - ribBotY) * morphToFlower,
+            x,
+            y: ribBotY + (boxBottom - ribBotY) * morphToBox,
           });
         }
 
@@ -659,16 +623,25 @@ export default function ScrollCanvasEngine({ scrollProgressRef, mouseRef }) {
         drawRim(topPts, 0.85, 2.2 + whiteShift * 1.4);
         drawRim(botPts, 0.58, 1.5 + whiteShift * 1.0);
 
-        // Blooming bud halo at the flower center as the ribbon forms the half-flower silhouette
-        if (morphToFlower > 0.12) {
-          const budR = 36 + morphToFlower * 105;
-          const budGrad = ctx.createRadialGradient(flowerTargetX, flowerTargetY, 2, flowerTargetX, flowerTargetY, budR);
-          budGrad.addColorStop(0, `rgba(255, 255, 255, ${0.68 * morphToFlower * s4Alpha})`);
-          budGrad.addColorStop(0.42, `rgba(120, 235, 255, ${0.34 * morphToFlower * s4Alpha})`);
+        // Close left & right vertical edges of the Scene 5 rectangle as the ribbon folds into it
+        if (morphToBox > 0.12) {
+          ctx.beginPath();
+          ctx.moveTo(topPts[0].x, topPts[0].y);
+          ctx.lineTo(botPts[0].x, botPts[0].y);
+          ctx.moveTo(topPts[steps].x, topPts[steps].y);
+          ctx.lineTo(botPts[steps].x, botPts[steps].y);
+          ctx.strokeStyle = `rgba(185, 245, 255, ${0.65 * morphToBox * s4Alpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          const budR = 32 + morphToBox * 95;
+          const budGrad = ctx.createRadialGradient(baseCenterX, baseCenterY, 2, baseCenterX, baseCenterY, budR);
+          budGrad.addColorStop(0, `rgba(255, 255, 255, ${0.55 * morphToBox * s4Alpha})`);
+          budGrad.addColorStop(0.45, `rgba(0, 212, 255, ${0.28 * morphToBox * s4Alpha})`);
           budGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = budGrad;
           ctx.beginPath();
-          ctx.arc(flowerTargetX, flowerTargetY, budR, 0, Math.PI * 2);
+          ctx.arc(baseCenterX, baseCenterY, budR, 0, Math.PI * 2);
           ctx.fill();
         }
 
